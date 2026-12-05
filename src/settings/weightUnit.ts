@@ -1,5 +1,5 @@
 import { ref, watch } from 'vue'
-import { WEIGHT_UNITS, type WeightUnit } from '@/library/weights'
+import { formatWeight, WEIGHT_UNITS, type WeightUnit } from '@/library/weights'
 
 /** The unit weights are shown and typed in: a per-device preference kept in localStorage. Defaults to grams. */
 
@@ -23,3 +23,8 @@ watch(weightUnit, (unit) => {
     // Not persisted; it still applies to this page.
   }
 })
+
+/** A weight in the chosen unit, or a dash when it's unknown. Reactive: it re-renders when the unit changes. */
+export function formatGrams(grams: number | null): string {
+  return grams === null ? '—' : formatWeight(grams, weightUnit.value)
+}

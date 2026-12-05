@@ -24,6 +24,17 @@ Tailwind's own palette is turned off (`--color-*: initial`), so `bg-red-500`
 and friends don't exist. Tokens switch with the theme, so components need no
 `dark:` variants. Borders default to `--pl-line`.
 
+Building blocks:
+
+- `AppButton` (`primary` / `secondary` / `ghost` / `danger`, an optional Lucide
+  `icon`; icon-only buttons need `label`; `to` makes it a router link).
+- `AppDialog` (Reka UI): a bottom sheet on phones, centered above; actions in its
+  `footer` slot. Ask before destructive steps with `confirm()` from
+  `src/components/confirm.ts`, never `window.confirm`.
+- The `field` utility styles inputs, selects and textareas; checkboxes and radios
+  take the accent color on their own.
+- `SegmentedControl`, `PageHeader`, `EmptyState`.
+
 Need a new color? Add a token to `tokens.css`, for both themes, and list it here
 first.
 

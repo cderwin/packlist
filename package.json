@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource/geist": "^5.3.0",
     "@lucide/vue": "^1.87.0",
+    "reka-ui": "^2.12.0",
     "valibot": "^1.6.0",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"

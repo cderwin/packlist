@@ -30,6 +30,9 @@ build-affecting changes) before reporting done. CI runs all three.
 - Group code by feature (`src/<feature>/` with its `components/`, types and
   composables) as it grows; `src/views/` holds route-level pages, `src/components/`
   shared ones.
+- Build UI from the shared pieces in `src/components/` (`AppButton`, `AppDialog`,
+  `confirm()`, the `field` utility; see STYLE.md) and Reka UI for anything
+  interactive beyond them (menus, popovers).
 - Style with Tailwind utilities in templates. Colors and fonts come only from
   the design tokens (`src/styles/tokens.css`, `--pl-*`, exposed as Tailwind
   colors like `bg-surface`); Tailwind's own palette is off and the lint

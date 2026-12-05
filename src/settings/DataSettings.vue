@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import { Download, Upload } from '@lucide/vue'
+import AppButton from '@/components/AppButton.vue'
+import { confirm } from '@/components/confirm'
 import { library, replaceLibrary } from '@/library/store'
 import { exportFileName, LibraryFormatError, parseLibrary, serializeLibrary } from '@/library/storage'
 import type { Library } from '@/library/schema'
@@ -33,8 +35,12 @@ async function importLibrary(event: Event) {
   message.value = null
   try {
     const next = parseLibrary(await file.text())
-    // A plain confirm for now: replacing everything is the one destructive step here.
-    if (!window.confirm(`Replace your ${summary.value} with the ${describe(next)} in ${file.name}?`)) return
+    const confirmed = await confirm({
+      title: 'Replace everything?',
+      message: `Your ${summary.value} will be replaced with the ${describe(next)} in ${file.name}. Export first if you want to keep a copy.`,
+      confirmLabel: 'Replace',
+    })
+    if (!confirmed) return
     replaceLibrary(next)
     message.value = { tone: 'good', text: `Imported ${describe(next)}.` }
   } catch (error) {
@@ -53,22 +59,8 @@ async function importLibrary(event: Event) {
       Everything is kept in this browser ({{ summary }}). Export a copy to back it up or move it to another device.
     </p>
     <div class="flex flex-wrap gap-2">
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-medium hover:bg-raised"
-        @click="exportLibrary"
-      >
-        <Download class="size-4" aria-hidden="true" />
-        Export
-      </button>
-      <button
-        type="button"
-        class="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-medium hover:bg-raised"
-        @click="fileInput?.click()"
-      >
-        <Upload class="size-4" aria-hidden="true" />
-        Import…
-      </button>
+      <AppButton :icon="Download" @click="exportLibrary">Export</AppButton>
+      <AppButton :icon="Upload" @click="fileInput?.click()">Import…</AppButton>
       <input ref="file" type="file" accept="application/json,.json" class="hidden" @change="importLibrary" />
     </div>
     <p

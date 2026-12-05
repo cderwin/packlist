@@ -10,6 +10,8 @@
 
 :root,
 [data-theme="dark"] {
+  /* Native controls (checkboxes, selects, scrollbars) follow the theme too. */
+  color-scheme: dark;
   --pl-bg: oklch(0.2 0.02 160);
   --pl-surface: oklch(0.235 0.025 160);
   --pl-raised: oklch(0.27 0.03 160);
@@ -31,6 +33,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --pl-bg: oklch(0.985 0.005 160);
   --pl-surface: oklch(0.96 0.01 160);
   --pl-raised: oklch(1 0 0);
