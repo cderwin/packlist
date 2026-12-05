@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { Backpack, ListPlus } from '@lucide/vue'
+import AppButton from '@/components/AppButton.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
+import ItemDialog from '@/inventory/components/ItemDialog.vue'
+import { groupByBag, groupByCategory } from '@/library/grouping'
+import { bagName, removeEntry, setEntryBag, setQuantity, type AnyList } from '@/library/lists'
+import type { TemplateEntry } from '@/library/schema'
+import { library } from '@/library/store'
+import { formatGrams } from '@/settings/weightUnit'
+import { GROUP_MODES, groupMode } from '../groupMode'
+import BagsDialog from './BagsDialog.vue'
+import EntryRow from './EntryRow.vue'
+import ItemPicker from './ItemPicker.vue'
+import SwapDialog from './SwapDialog.vue'
+
+/** Editing a template's or trip's entries and bags, grouped by category or by bag. */
+const props = defineProps<{ list: AnyList }>()
+
+const items = computed(() => new Map(library.items.map((item) => [item.id, item])))
+const categories = computed(() => new Map(library.categories.map((c) => [c.id, c.name])))
+const bagOptions = computed(() => props.list.bags.map((bag) => ({ id: bag.id, name: bagName(library, bag) })))
+const itemOf = (entry: TemplateEntry) => items.value.get(entry.itemId)
+
+const groups = computed(() => {
+  if (groupMode.value === 'bag') {
+    return groupByBag(library, props.list.bags, props.list.entries, itemOf).map((group) => ({
+      key: group.bag?.id ?? 'none',
+      title: group.bag ? bagName(library, group.bag) : 'Not in a bag',
+      entries: group.members,
+    }))
+  }
+  return groupByCategory(library, props.list.entries, itemOf).map((group) => ({
+    key: group.category?.id ?? 'none',
+    title: group.category?.name ?? 'Uncategorized',
+    entries: group.members,
+  }))
+})
+
+const weightOf = (entries: TemplateEntry[]) =>
+  entries.reduce((sum, entry) => sum + (itemOf(entry)?.weightG ?? 0) * entry.quantity, 0)
+
+// In bag mode a row's second line says its category (the group already says its bag).
+function detail(entry: TemplateEntry): string | undefined {
+  if (groupMode.value !== 'bag') return undefined
+  const categoryId = itemOf(entry)?.categoryId
+  return categoryId ? categories.value.get(categoryId) : undefined
+}
+
+const pickerOpen = ref(false)
+const bagsOpen = ref(false)
+const swap = ref({ open: false, itemId: null as string | null })
+const edit = ref({ open: false, itemId: null as string | null })
+</script>
+
+<template>
+  <div>
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+      <AppButton variant="primary" :icon="ListPlus" @click="pickerOpen = true">Add items</AppButton>
+      <AppButton :icon="Backpack" @click="bagsOpen = true">
+        Bags<span v-if="list.bags.length" class="text-muted tabular-nums"> · {{ list.bags.length }}</span>
+      </AppButton>
+      <SegmentedControl v-model="groupMode" class="ml-auto" :options="GROUP_MODES" labelledby="group-by-label" />
+      <span id="group-by-label" class="sr-only">Group the list</span>
+    </div>
+
+    <EmptyState
+      v-if="list.entries.length === 0 && (groupMode === 'category' || list.bags.length === 0)"
+      :icon="ListPlus"
+      title="Nothing on this list yet"
+      description="Add items from your inventory, or create new ones as you go."
+    >
+      <AppButton class="mt-4" variant="primary" :icon="ListPlus" @click="pickerOpen = true">Add items</AppButton>
+    </EmptyState>
+
+    <div class="space-y-6">
+      <section v-for="group in groups" :key="group.key">
+        <div class="mb-1.5 flex items-center gap-2">
+          <h2 class="eyebrow">{{ group.title }}</h2>
+          <span class="text-xs text-muted tabular-nums">{{ group.entries.length }} · {{ formatGrams(weightOf(group.entries)) }}</span>
+        </div>
+        <ul v-if="group.entries.length > 0" class="divide-y rounded-lg border bg-surface">
+          <EntryRow
+            v-for="entry in group.entries"
+            :key="entry.itemId"
+            :entry="entry"
+            :item="itemOf(entry)!"
+            :bags="bagOptions"
+            :detail="detail(entry)"
+            @quantity="setQuantity(list, entry.itemId, $event)"
+            @bag="setEntryBag(list, entry.itemId, $event)"
+            @swap="swap = { open: true, itemId: entry.itemId }"
+            @edit="edit = { open: true, itemId: entry.itemId }"
+            @remove="removeEntry(list, entry.itemId)"
+          />
+        </ul>
+        <p v-else class="rounded-lg border border-dashed px-3 py-2 text-muted">Empty. Move items here with their bag menu.</p>
+      </section>
+    </div>
+
+    <ItemPicker v-model:open="pickerOpen" :list="list" />
+    <BagsDialog v-model:open="bagsOpen" :list="list" />
+    <SwapDialog v-model:open="swap.open" :list="list" :item-id="swap.itemId" />
+    <ItemDialog v-model:open="edit.open" :item-id="edit.itemId" />
+  </div>
+</template>

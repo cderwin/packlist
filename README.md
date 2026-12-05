@@ -30,8 +30,10 @@ just web-build     # production build into dist/
 | `src/library/` | The data: `schema.ts` (types and validation), operations (`items.ts`, `lists.ts`), `weights.ts`, `storage.ts` and `migrations/` (JSON in browser storage and exported files), `store.ts` (the app's reactive copy, saved on every change) |
 | `src/import/` | The Markdown list import's preview (the parsing and import live in `src/library/markdown.ts`) |
 | `src/inventory/` | The inventory page's dialogs (items, categories) and rows |
+| `src/lists/` | The list editor shared by templates and trips (`ListEditor`: entries, bags, item picker, swap) and the weight panel; the group-by preference |
+| `src/templates/` | The template pages' dialogs |
 | `src/settings/` | Per-device preferences (weight unit) and data export/import |
-| `src/components/` | Shared components: the app's navigation (`AppNav`, `sections.ts`), `AppButton`, `AppDialog` and `confirm()`, `PageHeader`, `EmptyState`, `SegmentedControl` |
+| `src/components/` | Shared components: the app's navigation (`AppNav`, `sections.ts`), `AppButton`, `AppDialog` and `confirm()`, `PageHeader`, `EmptyState`, `SegmentedControl`, `QuantityStepper`, `ActionMenu` |
 | `src/styles/` | `tokens.css` (every color and the typeface) and `tailwind.css` (Tailwind themed from them) |
 | `src/theme/` | `useTheme()`: dark/light theme, persisted in localStorage |
 | `src/assets/main.css` | Global layout rules |

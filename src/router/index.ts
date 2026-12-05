@@ -17,6 +17,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/TemplatesView.vue'),
   },
   {
+    path: '/templates/:id',
+    name: 'template',
+    component: () => import('@/views/TemplateView.vue'),
+    props: true,
+  },
+  {
     path: '/inventory',
     name: 'inventory',
     component: () => import('@/views/InventoryView.vue'),

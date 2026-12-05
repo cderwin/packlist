@@ -33,7 +33,8 @@ Building blocks:
   `src/components/confirm.ts`, never `window.confirm`.
 - The `field` utility styles inputs, selects and textareas; checkboxes and radios
   take the accent color on their own.
-- `SegmentedControl`, `PageHeader`, `EmptyState`.
+- `ActionMenu` (Reka UI): a ⋮ menu of actions, the destructive ones last.
+- `SegmentedControl`, `QuantityStepper`, `PageHeader`, `EmptyState`.
 
 Need a new color? Add a token to `tokens.css`, for both themes, and list it here
 first.

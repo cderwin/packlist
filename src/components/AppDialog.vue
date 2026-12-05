@@ -15,7 +15,7 @@ const open = defineModel<boolean>('open', { required: true })
 
 defineProps<{
   title: string
-  description?: string
+  description?: string | undefined
   /** Wider on larger screens, for lists (pickers). */
   wide?: boolean
 }>()
