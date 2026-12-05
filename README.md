@@ -5,6 +5,8 @@ between lists, and trip-specific lists started from a template. (Name not final.
 
 Frontend only: a Vue 3 + Vite + TypeScript SPA with vue-router, styled with
 Tailwind themed from design tokens (see [STYLE.md](STYLE.md)) and Lucide icons.
+Hosted on GitHub Pages at https://cderwin.github.io/packlist/: merging to `main`
+deploys (`.github/workflows/deploy.yml`).
 
 ## Development
 
@@ -12,7 +14,7 @@ Needs Node 26 and [just](https://github.com/casey/just).
 
 ```sh
 just web-install   # npm ci
-just web-dev       # dev server on http://localhost:5173
+just web-dev       # dev server on http://localhost:5173/packlist/
 just check         # typecheck + ESLint/Stylelint guardrails (what CI runs)
 just web-build     # production build into dist/
 ```
@@ -28,4 +30,5 @@ just web-build     # production build into dist/
 | `src/styles/` | `tokens.css` (every color and the typeface) and `tailwind.css` (Tailwind themed from them) |
 | `src/theme/` | `useTheme()`: dark/light theme, persisted in localStorage |
 | `src/assets/main.css` | Global layout rules |
+| `.github/workflows/` | `ci.yml` (checks and build, on PRs), `deploy.yml` (CI, then GitHub Pages, on pushes to `main`) |
 | `public/` | Static files served as-is (favicon) |

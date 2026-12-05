@@ -5,6 +5,8 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [vue(), tailwindcss()],
+  // GitHub Pages serves the app at https://cderwin.github.io/packlist/; the dev server uses the same path.
+  base: '/packlist/',
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
