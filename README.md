@@ -15,7 +15,8 @@ Needs Node 26 and [just](https://github.com/casey/just).
 ```sh
 just web-install   # npm ci
 just web-dev       # dev server on http://localhost:5173/packlist/
-just check         # typecheck + ESLint/Stylelint guardrails (what CI runs)
+just test          # unit tests (Vitest)
+just check         # typecheck + ESLint/Stylelint guardrails
 just web-build     # production build into dist/
 ```
 
@@ -26,6 +27,7 @@ just web-build     # production build into dist/
 | `src/main.ts` | App entry: fonts, tokens, Tailwind, router, theme init |
 | `src/router/` | Routes |
 | `src/views/` | Route-level pages |
+| `src/library/` | The data: `schema.ts` (types and validation), operations (`items.ts`, `lists.ts`), `weights.ts`, `storage.ts` and `migrations/` (JSON in browser storage and exported files), `store.ts` (the app's reactive copy, saved on every change) |
 | `src/components/` | Shared components: the app's navigation (`AppNav`, `sections.ts`), `PageHeader`, `EmptyState` |
 | `src/styles/` | `tokens.css` (every color and the typeface) and `tailwind.css` (Tailwind themed from them) |
 | `src/theme/` | `useTheme()`: dark/light theme, persisted in localStorage |

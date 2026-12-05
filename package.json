@@ -9,11 +9,13 @@
     "preview": "vite preview",
     "typecheck": "vue-tsc --build",
     "lint": "eslint src",
-    "lint:style": "stylelint \"src/**/*.{css,vue}\" index.html"
+    "lint:style": "stylelint \"src/**/*.{css,vue}\" index.html",
+    "test": "vitest run"
   },
   "dependencies": {
     "@fontsource/geist": "^5.3.0",
     "@lucide/vue": "^1.87.0",
+    "valibot": "^1.6.0",
     "vue": "^3.5.47",
     "vue-router": "^5.6.1"
   },
@@ -29,6 +31,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.1",
+    "vitest": "^5.1.2",
     "vue-eslint-parser": "^10.5.1",
     "vue-tsc": "^3.4.0"
   }

@@ -15,12 +15,13 @@ don't merge without being asked.
 
 ```sh
 just web-dev     # dev server
-just check       # vue-tsc typecheck + ESLint + Stylelint (what CI runs)
+just test        # Vitest unit tests (src/**/*.test.ts)
+just check       # vue-tsc typecheck + ESLint + Stylelint
 just web-build   # production build
 ```
 
-Verify with `just check` (and `just web-build` for build-affecting changes)
-before reporting done.
+Verify with `just test` and `just check` (and `just web-build` for
+build-affecting changes) before reporting done. CI runs all three.
 
 ## Conventions
 
@@ -33,5 +34,15 @@ before reporting done.
   the design tokens (`src/styles/tokens.css`, `--pl-*`, exposed as Tailwind
   colors like `bg-surface`); Tailwind's own palette is off and the lint
   guardrails enforce the rest. Icons are Lucide (`@lucide/vue`).
+- **Data** lives in `src/library/`: one versioned JSON document (`Library`) in
+  localStorage. `schema.ts` (valibot) is the source of truth for its types and
+  validates anything read from storage or an imported file. Templates and trips
+  reference inventory items by id; items still in use are archived, not deleted.
+  Changes go through the plain functions in `items.ts` / `lists.ts` (which take
+  the library as an argument, so they're unit-tested without Vue); components
+  pass them `library` from `store.ts`.
+- **Changing the stored format** means bumping `LIBRARY_VERSION` and adding a
+  migration in `src/library/migrations/` with a test; never support two formats
+  side by side.
 - Keep changes small and focused; don't refactor or reformat code you weren't
   asked to touch.
