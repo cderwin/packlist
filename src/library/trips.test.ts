@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest'
+import { createTrip } from './lists'
+import { parseLibrary, serializeLibrary } from './storage'
+import { idOf, libraryWith } from './testing'
+import {
+  deleteTrip,
+  formatTripDates,
+  localToday,
+  packingProgress,
+  setAllPacked,
+  templateFromTrip,
+  togglePacked,
+  tripsByTiming,
+  updateTrip,
+} from './trips'
+import type { Trip } from './schema'
+
+function setup() {
+  const library = libraryWith({ name: 'Beacon' }, { name: 'Shovel' }, { name: 'Spare skins' })
+  const trip = createTrip(library, { name: 'Baker' })
+  trip.bags.push({ kind: 'adhoc', id: 'pack', name: 'Pack' })
+  trip.entries.push(
+    { itemId: idOf(library, 'Beacon'), quantity: 1, bagId: 'pack', packed: false },
+    { itemId: idOf(library, 'Shovel'), quantity: 1, bagId: null, packed: false },
+    { itemId: idOf(library, 'Spare skins'), quantity: 0, bagId: null, packed: false },
+  )
+  return { library, trip }
+}
+
+describe('packing', () => {
+  it('toggles and counts what’s going', () => {
+    const { library, trip } = setup()
+    togglePacked(trip, idOf(library, 'Beacon'))
+    togglePacked(trip, idOf(library, 'Spare skins'))
+    expect(packingProgress(trip)).toEqual({ packed: 1, total: 2 })
+    togglePacked(trip, idOf(library, 'Beacon'))
+    expect(packingProgress(trip)).toEqual({ packed: 0, total: 2 })
+  })
+
+  it('packs or unpacks everything', () => {
+    const { trip } = setup()
+    setAllPacked(trip, true)
+    expect(packingProgress(trip)).toEqual({ packed: 2, total: 2 })
+    setAllPacked(trip, false)
+    expect(trip.entries.some((e) => e.packed)).toBe(false)
+  })
+})
+
+describe('trip details', () => {
+  it('updates details, ignoring an empty name', () => {
+    const { library, trip } = setup()
+    updateTrip(library, trip.id, { name: ' ', startDate: '2027-01-09', endDate: '2027-01-12', notes: ' Hut ' })
+    expect(trip).toMatchObject({ name: 'Baker', startDate: '2027-01-09', endDate: '2027-01-12', notes: 'Hut' })
+  })
+
+  it('deletes a trip', () => {
+    const { library, trip } = setup()
+    deleteTrip(library, trip.id)
+    expect(library.trips).toEqual([])
+  })
+
+  it('makes a template from a trip, without packed marks, with its own bags', () => {
+    const { library, trip } = setup()
+    setAllPacked(trip, true)
+    const template = templateFromTrip(library, trip.id, 'Baker kit')!
+    expect(template.name).toBe('Baker kit')
+    expect(template.entries[0]).toEqual({ itemId: idOf(library, 'Beacon'), quantity: 1, bagId: template.bags[0]!.id })
+    expect(template.bags[0]!.id).not.toBe('pack')
+    expect(() => parseLibrary(serializeLibrary(library))).not.toThrow()
+  })
+})
+
+describe('when trips are', () => {
+  const trip = (name: string, startDate: string | null, endDate: string | null = null, createdAt = '2026-01-01T00:00:00Z') =>
+    ({ name, startDate, endDate, createdAt }) as Trip
+
+  it('splits upcoming (with today’s and undated) from past, in list order', () => {
+    const trips = [
+      trip('last year', '2025-12-01'),
+      trip('undated old', null, null, '2026-01-01T00:00:00Z'),
+      trip('later', '2027-02-01'),
+      trip('ends today', '2026-12-01', '2026-12-04'),
+      trip('undated new', null, null, '2026-11-01T00:00:00Z'),
+      trip('last month', '2026-11-01', '2026-11-03'),
+    ]
+    const { upcoming, past } = tripsByTiming(trips, '2026-12-04')
+    expect(upcoming.map((t) => t.name)).toEqual(['ends today', 'later', 'undated new', 'undated old'])
+    expect(past.map((t) => t.name)).toEqual(['last month', 'last year'])
+  })
+
+  it('formats dates', () => {
+    // ICU puts thin spaces around the dash.
+    expect(formatTripDates({ startDate: '2027-01-09', endDate: '2027-01-12' })).toMatch(/^Jan 9\s–\s12, 2027$/)
+    expect(formatTripDates({ startDate: '2027-01-09', endDate: null })).toBe('Jan 9, 2027')
+    expect(formatTripDates({ startDate: '2027-01-09', endDate: '2027-01-09' })).toBe('Jan 9, 2027')
+    expect(formatTripDates({ startDate: null, endDate: null })).toBeNull()
+  })
+
+  it('knows today’s local date', () => {
+    expect(localToday(new Date(2026, 11, 4, 23, 30))).toBe('2026-12-04')
+  })
+})
