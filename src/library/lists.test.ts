@@ -3,6 +3,7 @@ import { updateItem } from './items'
 import {
   addBag,
   addEntry,
+  addItemByName,
   bagName,
   createTemplate,
   createTrip,
@@ -183,5 +184,37 @@ describe('managing templates', () => {
     const { library, ski } = setup()
     updateTemplate(library, ski.id, { name: '  ', description: ' Day tours ' })
     expect(ski).toMatchObject({ name: 'Ski day', description: 'Day tours' })
+  })
+})
+
+describe('addItemByName', () => {
+  it('adds the inventory’s item with that name, ignoring case', () => {
+    const { library } = setup()
+    const trip = createTrip(library, { name: 'Baker' })
+    const result = addItemByName(library, trip, '  beacon ')
+    expect(result).toMatchObject({ created: false, alreadyListed: false, item: { name: 'Beacon' } })
+    expect(trip.entries).toEqual([{ itemId: idOf(library, 'Beacon'), quantity: 1, bagId: null, packed: false }])
+  })
+
+  it('creates a new item, in the given category and bag', () => {
+    const { library, ski } = setup()
+    const category = library.categories[0]!.id
+    const result = addItemByName(library, ski, 'Voile straps', { categoryId: category, bagId: 'ski-pack' })
+    expect(result).toMatchObject({ created: true, item: { name: 'Voile straps', categoryId: category, weightG: null } })
+    expect(ski.entries.at(-1)).toEqual({ itemId: result.item.id, quantity: 1, bagId: 'ski-pack' })
+  })
+
+  it('leaves an item already on the list as it is', () => {
+    const { library, glacier } = setup()
+    const result = addItemByName(library, glacier, 'Ski socks', { bagId: null })
+    expect(result.alreadyListed).toBe(true)
+    expect(glacier.entries[0]).toMatchObject({ quantity: 2, bagId: 'gl-pack' })
+  })
+
+  it('makes a new item rather than reviving an archived one', () => {
+    const { library } = setup()
+    updateItem(library, idOf(library, 'Crampons'), { archived: true })
+    const trip = createTrip(library, { name: 'Baker' })
+    expect(addItemByName(library, trip, 'Crampons').created).toBe(true)
   })
 })

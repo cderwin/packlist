@@ -14,6 +14,7 @@ import { GROUP_MODES, groupMode } from '../groupMode'
 import BagsDialog from './BagsDialog.vue'
 import EntryRow from './EntryRow.vue'
 import ItemPicker from './ItemPicker.vue'
+import QuickAdd from './QuickAdd.vue'
 import SwapDialog from './SwapDialog.vue'
 
 /** Editing a template's or trip's entries and bags, grouped by category or by bag. */
@@ -65,6 +66,7 @@ const edit = ref({ open: false, itemId: null as string | null })
       <SegmentedControl v-model="groupMode" class="ml-auto" :options="GROUP_MODES" labelledby="group-by-label" />
       <span id="group-by-label" class="sr-only">Group the list</span>
     </div>
+    <QuickAdd class="mb-6" :list="list" />
 
     <EmptyState
       v-if="list.entries.length === 0 && (groupMode === 'category' || list.bags.length === 0)"

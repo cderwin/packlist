@@ -1,4 +1,4 @@
-import { addCategory, addItem } from './items'
+import { addCategory, addItem, findItemByName } from './items'
 import { createTemplate, createTrip } from './lists'
 import { newId } from './ids'
 import type { Item, Library, ListBag, Template, Trip } from './schema'
@@ -149,16 +149,15 @@ const byName = <T extends { name: string }>(things: readonly T[], name: string) 
 
 /** What an import would add to the library, for the preview. */
 export function importSummary(library: Library, rows: readonly ImportRow[]) {
-  const live = library.items.filter((item) => !item.archived)
   const categories = new Set(rows.map((row) => row.category).filter((name) => name !== null))
   const bags = new Set(rows.map((row) => row.bag).filter((name) => name !== null))
   return {
     items: rows.length,
-    newItems: rows.filter((row) => !byName(live, row.name)).length,
+    newItems: rows.filter((row) => !findItemByName(library, row.name)).length,
     categories: categories.size,
     newCategories: [...categories].filter((name) => !byName(library.categories, name)).length,
     bags: bags.size,
-    catalogBags: [...bags].filter((name) => byName(live, name)?.isBag).length,
+    catalogBags: [...bags].filter((name) => findItemByName(library, name)?.isBag).length,
     packed: rows.filter((row) => row.packed).length,
   }
 }
@@ -176,7 +175,6 @@ export interface ImportOptions {
  * and created when missing; a bag matching one of the inventory's bags is that catalog bag, any other is ad hoc.
  */
 export function applyImport(library: Library, rows: readonly ImportRow[], options: ImportOptions): Template | Trip {
-  const live = () => library.items.filter((item) => !item.archived)
   const categoryId = (name: string | null) =>
     name === null ? null : (byName(library.categories, name) ?? addCategory(library, name)).id
 
@@ -185,14 +183,15 @@ export function applyImport(library: Library, rows: readonly ImportRow[], option
     if (name === null) return null
     const key = name.toLowerCase()
     if (!bags.has(key)) {
-      const catalog = live().find((item) => item.isBag && item.name.toLowerCase() === key)
-      bags.set(key, catalog ? { kind: 'catalog', id: newId(), itemId: catalog.id } : { kind: 'adhoc', id: newId(), name })
+      const match = findItemByName(library, name)
+      bags.set(key, match?.isBag ? { kind: 'catalog', id: newId(), itemId: match.id } : { kind: 'adhoc', id: newId(), name })
     }
     return bags.get(key)!.id
   }
 
   const entries = rows.map((row) => {
-    const item: Item = byName(live(), row.name) ?? addItem(library, { name: row.name, categoryId: categoryId(row.category) })
+    const item: Item =
+      findItemByName(library, row.name) ?? addItem(library, { name: row.name, categoryId: categoryId(row.category) })
     return { itemId: item.id, quantity: row.quantity, bagId: bagId(row.bag), packed: row.packed }
   })
 

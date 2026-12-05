@@ -1,5 +1,6 @@
 import { newId } from './ids'
-import type { Library, ListBag, PackingList, Template, Trip } from './schema'
+import { addItem, findItemByName } from './items'
+import type { Item, Library, ListBag, PackingList, Template, Trip } from './schema'
 
 /** Templates and trips: creating them, and starting a trip from templates. */
 
@@ -100,6 +101,23 @@ export function addEntry(list: AnyList, itemId: string, options: { quantity?: nu
   const entry = { itemId, quantity: options.quantity ?? 1, bagId: options.bagId ?? null }
   if (isTrip(list)) list.entries.push({ ...entry, packed: false })
   else list.entries.push(entry)
+}
+
+/**
+ * Put an item on a list by name, as typed into a list: the inventory's item with that name, or else a new one (in
+ * `categoryId`). Says which happened, and whether it was on the list already (then it's left as it was).
+ */
+export function addItemByName(
+  library: Library,
+  list: AnyList,
+  name: string,
+  options: { categoryId?: string | null; bagId?: string | null } = {},
+): { item: Item; created: boolean; alreadyListed: boolean } {
+  const existing = findItemByName(library, name)
+  const item = existing ?? addItem(library, { name, categoryId: options.categoryId ?? null })
+  const alreadyListed = list.entries.some((entry) => entry.itemId === item.id)
+  addEntry(list, item.id, { bagId: options.bagId ?? null })
+  return { item, created: !existing, alreadyListed }
 }
 
 export function removeEntry(list: AnyList, itemId: string): void {

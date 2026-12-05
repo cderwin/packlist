@@ -50,6 +50,12 @@ export function addItem(library: Library, input: ItemInput): Item {
   return item
 }
 
+/** The inventory's item with a name (ignoring case and surrounding spaces), leaving out archived ones. */
+export function findItemByName(library: Pick<Library, 'items'>, name: string): Item | undefined {
+  const key = name.trim().toLowerCase()
+  return library.items.find((item) => !item.archived && item.name.toLowerCase() === key)
+}
+
 export function updateItem(library: Library, id: string, changes: Partial<Omit<Item, 'id'>>): void {
   const item = library.items.find((i) => i.id === id)
   if (item) Object.assign(item, changes)

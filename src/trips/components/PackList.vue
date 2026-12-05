@@ -10,6 +10,7 @@ import type { Trip, TripEntry } from '@/library/schema'
 import { library } from '@/library/store'
 import { packingProgress, setAllPacked, togglePacked } from '@/library/trips'
 import { GROUP_MODES, groupMode } from '@/lists/groupMode'
+import QuickAdd from '@/lists/components/QuickAdd.vue'
 import { formatGrams } from '@/settings/weightUnit'
 import ProgressBar from './ProgressBar.vue'
 
@@ -75,6 +76,8 @@ async function reset() {
       <SegmentedControl v-model="groupMode" class="ml-auto" :options="GROUP_MODES" labelledby="pack-group-by" />
       <span id="pack-group-by" class="sr-only">Group the list</span>
     </div>
+    <!-- Things remembered mid-pack go straight on the list (and into the inventory if they're new). -->
+    <QuickAdd class="mb-6" :list="trip" />
 
     <p v-if="hidePacked && groups.length === 0 && progress.total > 0" class="rounded-lg border border-dashed px-4 py-10 text-center text-good">
       Everything’s packed.
