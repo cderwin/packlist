@@ -49,7 +49,10 @@ first.
 
 [Lucide](https://lucide.dev) via `@lucide/vue`. The favicon (`public/favicon.svg`)
 is a placeholder; it can't read CSS variables, so it holds approximate token
-colors as hex.
+colors as hex. It's also the source of the app icons: the build renders the
+PNGs (192, 512, maskable, Apple touch) and `favicon.ico` from it
+(`vite-plugin-pwa`'s `pwaAssets` in `vite.config.ts`, padded in the tile's
+color). Keep it valid XML: no `--` inside comments.
 
 ## Typography
 

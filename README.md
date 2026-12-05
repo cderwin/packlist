@@ -8,6 +8,10 @@ Tailwind themed from design tokens (see [STYLE.md](STYLE.md)) and Lucide icons.
 Hosted on GitHub Pages at https://cderwin.github.io/packlist/: merging to `main`
 deploys (`.github/workflows/deploy.yml`).
 
+It's an installable PWA that works offline: open it once, then use "Add to Home
+Screen" (iOS Safari) or "Install app" (Chrome). All data lives in the browser
+(export it from Settings to back it up or move it between devices).
+
 ## Development
 
 Needs Node 26 and [just](https://github.com/casey/just).

@@ -9,7 +9,9 @@ A frontend-only Vue 3 + Vite + TypeScript SPA for managing packing lists:
 template lists, a catalog of items that can be swapped between lists, and
 trip-specific lists started from a template. There is no backend; it's hosted on
 GitHub Pages under `/packlist/` (Vite's `base`), and merging to `main` deploys, so
-don't merge without being asked.
+don't merge without being asked. It's a PWA (`vite-plugin-pwa`): a service
+worker precaches the build so it works offline, and a new version takes over on
+the next load.
 
 ## Commands
 

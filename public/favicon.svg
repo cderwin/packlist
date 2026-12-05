@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- A placeholder mark: a backpack on a rounded tile. Hex values approximate the --pl-* accent tokens; a favicon
-       can't read the app's CSS variables. -->
+  <!-- A placeholder mark: a backpack on a rounded tile. Hex values approximate the accent design tokens (tokens.css);
+       a favicon can't read the app's CSS variables. It is also the source of the PNG app icons (vite.config.ts). -->
   <style>
     .bg { fill: #10241b; }
     .pack { fill: #5cc48a; }
