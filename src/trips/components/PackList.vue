@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { CircleCheck, Circle, Eye, EyeOff, RotateCcw } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import { confirm } from '@/components/confirm'
+import DragHandle from '@/components/DragHandle.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import { vSortable } from '@/components/sortable'
 import { groupByBag, groupByCategory } from '@/library/grouping'
-import { bagName } from '@/library/lists'
+import { bagName, dropEntry, type EntryGroup } from '@/library/lists'
+import type { Placement } from '@/library/order'
 import type { Trip, TripEntry } from '@/library/schema'
 import { library } from '@/library/store'
 import { packingProgress, setAllPacked, togglePacked } from '@/library/trips'
@@ -28,14 +31,16 @@ const going = computed(() => props.trip.entries.filter((entry) => entry.quantity
 const groups = computed(() => {
   const all =
     groupMode.value === 'bag'
-      ? groupByBag(library, props.trip.bags, going.value, itemOf).map((group) => ({
+      ? groupByBag(props.trip.bags, going.value).map((group) => ({
           key: group.bag?.id ?? 'none',
           title: group.bag ? bagName(library, group.bag) : 'Not in a bag',
+          target: { bagId: group.bag?.id ?? null } as EntryGroup,
           entries: group.members,
         }))
       : groupByCategory(library, going.value, itemOf).map((group) => ({
           key: group.category?.id ?? 'none',
           title: group.category?.name ?? 'Uncategorized',
+          target: { categoryId: group.category?.id ?? null } as EntryGroup,
           entries: group.members,
         }))
   return all
@@ -44,8 +49,16 @@ const groups = computed(() => {
       packed: group.entries.filter((entry) => entry.packed).length,
       shown: hidePacked.value ? group.entries.filter((entry) => !entry.packed) : group.entries,
     }))
-    .filter((group) => group.entries.length > 0 && (!hidePacked.value || group.shown.length > 0))
+    // Empty bags stay (grouped by bag) as somewhere to drag things, unless only unpacked things are shown.
+    .filter((group) => (hidePacked.value ? group.shown.length > 0 : group.entries.length > 0 || 'bagId' in group.target))
 })
+
+// Dragging while packing: "this went in the duffel" (grouped by bag), or into another category.
+const dragGroup = useId()
+function drop(itemId: string, key: string, placement: Placement) {
+  const group = groups.value.find((candidate) => candidate.key === key)
+  if (group) dropEntry(library, props.trip, itemId, group.target, placement)
+}
 
 async function reset() {
   const confirmed = await confirm({
@@ -89,13 +102,17 @@ async function reset() {
           <h2 class="eyebrow">{{ group.title }}</h2>
           <span class="text-xs text-muted tabular-nums">{{ group.packed }}/{{ group.entries.length }}</span>
         </div>
-        <ul class="divide-y overflow-hidden rounded-lg border bg-surface">
-          <li v-for="entry in group.shown" :key="entry.itemId">
+        <ul
+          v-sortable="{ group: dragGroup, key: group.key, ids: group.shown.map((e) => e.itemId), onDrop: drop }"
+          class="divide-y overflow-hidden rounded-lg border bg-surface"
+        >
+          <li v-for="entry in group.shown" :key="entry.itemId" class="flex" :data-drag-id="entry.itemId">
+            <DragHandle class="pl-2" />
             <button
               type="button"
               role="checkbox"
               :aria-checked="entry.packed"
-              class="flex w-full items-center gap-3 px-3 py-3 text-left select-none hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
+              class="flex min-w-0 flex-1 items-center gap-3 py-3 pr-3 pl-1 text-left select-none hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
               @click="togglePacked(trip, entry.itemId)"
             >
               <CircleCheck v-if="entry.packed" class="size-5 flex-none text-good" aria-hidden="true" />
@@ -115,6 +132,7 @@ async function reset() {
               </span>
             </button>
           </li>
+          <li v-if="group.shown.length === 0" class="px-3 py-3 text-muted">Empty. Drag items here.</li>
         </ul>
       </section>
     </div>

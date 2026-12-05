@@ -1,4 +1,5 @@
 import { newId } from './ids'
+import { moveTo, type Placement } from './order'
 import type { Category, Item, Library, Template, Trip } from './schema'
 
 /** Categories and inventory items: adding, editing and removing them. */
@@ -65,6 +66,15 @@ export function findItemByName(library: Pick<Library, 'items'>, name: string): I
 export function updateItem(library: Library, id: string, changes: Partial<Omit<Item, 'id'>>): void {
   const item = library.items.find((i) => i.id === id)
   if (item) Object.assign(item, changes)
+}
+
+/**
+ * An item dragged in the inventory: into a category (null: uncategorized), next to the items it was dropped beside.
+ * The inventory's order is the order its items are shown in, within each category.
+ */
+export function dropItem(library: Library, id: string, categoryId: string | null, placement: Placement): void {
+  updateItem(library, id, { categoryId })
+  moveTo(library.items, (item) => item.id, id, placement)
 }
 
 /** The templates and trips that use an item, as an entry or (for a bag) as one of their bags. */

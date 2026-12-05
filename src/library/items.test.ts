@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addCategory, itemUsage, moveCategory, removeCategory, removeItem } from './items'
+import { addCategory, dropItem, itemUsage, moveCategory, removeCategory, removeItem } from './items'
 import { createTemplate } from './lists'
 import { idOf, libraryWith } from './testing'
 
@@ -50,5 +50,19 @@ describe('moveCategory', () => {
     moveCategory(library, clothes.id, -1)
     moveCategory(library, gear.id, 1)
     expect(library.categories.map((c) => c.name)).toEqual(['Clothes', 'Gear'])
+  })
+})
+
+describe('dropItem', () => {
+  it('moves an item into a category, next to the item it was dropped beside', () => {
+    const library = libraryWith({ name: 'Beacon' }, { name: 'Probe' }, { name: 'Shell', categoryId: null })
+    const clothes = addCategory(library, 'Clothes')
+    dropItem(library, idOf(library, 'Shell'), clothes.id, null)
+    dropItem(library, idOf(library, 'Probe'), clothes.id, { after: idOf(library, 'Shell') })
+    expect(library.items.map((item) => [item.name, item.categoryId === clothes.id])).toEqual([
+      ['Beacon', false],
+      ['Shell', true],
+      ['Probe', true],
+    ])
   })
 })

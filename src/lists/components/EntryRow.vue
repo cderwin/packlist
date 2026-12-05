@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { ArrowLeftRight, Pencil, Trash2 } from '@lucide/vue'
 import ActionMenu from '@/components/ActionMenu.vue'
+import DragHandle from '@/components/DragHandle.vue'
 import QuantityStepper from '@/components/QuantityStepper.vue'
 import type { Item, TemplateEntry } from '@/library/schema'
 import { formatGrams } from '@/settings/weightUnit'
@@ -33,7 +34,8 @@ const actions = [
 </script>
 
 <template>
-  <li class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2">
+  <li class="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2 pr-3 pl-1" :data-drag-id="entry.itemId">
+    <DragHandle class="-mr-2" />
     <div class="min-w-0 flex-1 basis-40">
       <div class="flex flex-wrap items-center gap-x-2">
         <span :class="entry.quantity === 0 && 'text-muted line-through'">{{ item.name }}</span>

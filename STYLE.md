@@ -34,6 +34,11 @@ Building blocks:
 - The `field` utility styles inputs, selects and textareas; checkboxes and radios
   take the accent color on their own.
 - `ActionMenu` (Reka UI): a ⋮ menu of actions, the destructive ones last.
+- `v-sortable` (`components/sortable.ts`, SortableJS) and `DragHandle`: rows dragged
+  by a grip, within a list or between lists sharing a group. Rows carry
+  `data-drag-id`; the directive reports drops (`onDrop`) and leaves the page to be
+  redrawn from the library. Give anything draggable another way to move it too
+  (a bag or category field), since dragging needs a pointer.
 - `SegmentedControl`, `QuantityStepper`, `PageHeader`, `EmptyState`.
 
 Need a new color? Add a token to `tokens.css`, for both themes, and list it here

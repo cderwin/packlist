@@ -1,6 +1,7 @@
 import { newId } from './ids'
-import { addItem, findItemByName } from './items'
-import type { Item, Library, ListBag, PackingList, Template, Trip } from './schema'
+import { addItem, findItemByName, updateItem } from './items'
+import { moveTo, type Placement } from './order'
+import type { Item, Library, ListBag, PackingList, Template, TemplateEntry, Trip } from './schema'
 
 /** Templates and trips: creating them, and starting a trip from templates. */
 
@@ -133,6 +134,26 @@ export function setQuantity(list: AnyList, itemId: string, quantity: number): vo
 export function setEntryBag(list: AnyList, itemId: string, bagId: string | null): void {
   const entry = entryOf(list, itemId)
   if (entry && (bagId === null || list.bags.some((bag) => bag.id === bagId))) entry.bagId = bagId
+}
+
+/**
+ * Where an entry was dragged to: a bag (when the list is grouped by bag) or a category (grouped by category). A
+ * category belongs to the inventory item, so moving there recategorizes the item everywhere.
+ */
+export type EntryGroup = { bagId: string | null } | { categoryId: string | null }
+
+/** An entry dragged into a group, next to the entries it was dropped beside. */
+export function dropEntry(
+  library: Library,
+  list: AnyList,
+  itemId: string,
+  group: EntryGroup,
+  placement: Placement,
+): void {
+  if ('bagId' in group) setEntryBag(list, itemId, group.bagId)
+  else updateItem(library, itemId, { categoryId: group.categoryId })
+  // Trip entries are template entries plus `packed`; moving them around keeps them whole.
+  moveTo(list.entries as TemplateEntry[], (entry) => entry.itemId, itemId, placement)
 }
 
 /**

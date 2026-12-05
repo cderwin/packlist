@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { Backpack, ListPlus } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import { vSortable } from '@/components/sortable'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
 import { groupByBag, groupByCategory } from '@/library/grouping'
-import { bagName, removeEntry, setEntryBag, setQuantity, type AnyList } from '@/library/lists'
+import {
+  bagName,
+  dropEntry,
+  removeEntry,
+  setEntryBag,
+  setQuantity,
+  type AnyList,
+  type EntryGroup,
+} from '@/library/lists'
+import type { Placement } from '@/library/order'
 import type { TemplateEntry } from '@/library/schema'
 import { library } from '@/library/store'
 import { formatGrams } from '@/settings/weightUnit'
@@ -27,18 +37,27 @@ const itemOf = (entry: TemplateEntry) => items.value.get(entry.itemId)
 
 const groups = computed(() => {
   if (groupMode.value === 'bag') {
-    return groupByBag(library, props.list.bags, props.list.entries, itemOf).map((group) => ({
+    return groupByBag(props.list.bags, props.list.entries).map((group) => ({
       key: group.bag?.id ?? 'none',
       title: group.bag ? bagName(library, group.bag) : 'Not in a bag',
+      target: { bagId: group.bag?.id ?? null } as EntryGroup,
       entries: group.members,
     }))
   }
   return groupByCategory(library, props.list.entries, itemOf).map((group) => ({
     key: group.category?.id ?? 'none',
     title: group.category?.name ?? 'Uncategorized',
+    target: { categoryId: group.category?.id ?? null } as EntryGroup,
     entries: group.members,
   }))
 })
+
+// Every group of this list trades rows with the others: between bags, or (recategorizing the item) categories.
+const dragGroup = useId()
+function drop(itemId: string, key: string, placement: Placement) {
+  const group = groups.value.find((candidate) => candidate.key === key)
+  if (group) dropEntry(library, props.list, itemId, group.target, placement)
+}
 
 const weightOf = (entries: TemplateEntry[]) =>
   entries.reduce((sum, entry) => sum + (itemOf(entry)?.weightG ?? 0) * entry.quantity, 0)
@@ -83,7 +102,10 @@ const edit = ref({ open: false, itemId: null as string | null })
           <h2 class="eyebrow">{{ group.title }}</h2>
           <span class="text-xs text-muted tabular-nums">{{ group.entries.length }} · {{ formatGrams(weightOf(group.entries)) }}</span>
         </div>
-        <ul v-if="group.entries.length > 0" class="divide-y rounded-lg border bg-surface">
+        <ul
+          v-sortable="{ group: dragGroup, key: group.key, ids: group.entries.map((e) => e.itemId), onDrop: drop }"
+          class="divide-y rounded-lg border bg-surface"
+        >
           <EntryRow
             v-for="entry in group.entries"
             :key="entry.itemId"
@@ -97,8 +119,8 @@ const edit = ref({ open: false, itemId: null as string | null })
             @edit="edit = { open: true, itemId: entry.itemId }"
             @remove="removeEntry(list, entry.itemId)"
           />
+          <li v-if="group.entries.length === 0" class="px-3 py-2 text-muted">Empty. Drag items here, or use their bag menu.</li>
         </ul>
-        <p v-else class="rounded-lg border border-dashed px-3 py-2 text-muted">Empty. Move items here with their bag menu.</p>
       </section>
     </div>
 

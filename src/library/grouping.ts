@@ -10,7 +10,7 @@ export interface CategoryGroup<T> {
 
 /**
  * Group by category, in the library's category order with uncategorized last, leaving out empty groups. Within a
- * group, members are sorted by their item's name.
+ * group, members keep their order (the order they've been dragged into).
  */
 export function groupByCategory<T>(
   library: Pick<Library, 'categories'>,
@@ -27,10 +27,7 @@ export function groupByCategory<T>(
     const group = groups.get(item.categoryId) ?? groups.get(null)!
     group.members.push(member)
   }
-  const name = (member: T) => itemOf(member)?.name ?? ''
-  return [...groups.values()]
-    .filter((group) => group.members.length > 0)
-    .map((group) => ({ ...group, members: group.members.sort((a, b) => name(a).localeCompare(name(b))) }))
+  return [...groups.values()].filter((group) => group.members.length > 0)
 }
 
 /** Whether an item matches a search: every word appears in its name, notes or category. */
@@ -51,26 +48,16 @@ export interface BagGroup<T> {
 
 /**
  * Group a list's entries by bag, in the list's bag order with "not in a bag" last. Empty bags are kept (so there's
- * somewhere to move things), but an empty "not in a bag" group isn't. Within a bag, entries follow category order,
- * then name.
+ * somewhere to move things), but an empty "not in a bag" group isn't. Within a bag, entries keep their order.
  */
 export function groupByBag<T extends { bagId: string | null }>(
-  library: Pick<Library, 'categories'>,
   bags: readonly ListBag[],
   members: readonly T[],
-  itemOf: (member: T) => Item | undefined,
 ): BagGroup<T>[] {
-  const categoryOrder = new Map(library.categories.map((category, index) => [category.id, index]))
-  const rank = (member: T) => {
-    const item = itemOf(member)
-    return item?.categoryId == null ? Infinity : (categoryOrder.get(item.categoryId) ?? Infinity)
-  }
   const byBag = new Map<string | null, T[]>([...bags.map((bag) => [bag.id, []] as [string, T[]]), [null, []]])
   for (const member of members) (byBag.get(member.bagId) ?? byBag.get(null)!).push(member)
-  const sort = (group: T[]) =>
-    group.sort((a, b) => rank(a) - rank(b) || (itemOf(a)?.name ?? '').localeCompare(itemOf(b)?.name ?? ''))
   return [
-    ...bags.map((bag) => ({ bag, members: sort(byBag.get(bag.id)!) })),
-    { bag: null, members: sort(byBag.get(null)!) },
+    ...bags.map((bag) => ({ bag, members: byBag.get(bag.id)! })),
+    { bag: null, members: byBag.get(null)! },
   ].filter((group) => group.bag !== null || group.members.length > 0)
 }

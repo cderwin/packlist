@@ -58,3 +58,8 @@
 @utility eyebrow {
   @apply text-[11px] font-medium tracking-[0.06em] text-muted uppercase;
 }
+
+/* The placeholder a row leaves while it's dragged (components/sortable.ts). */
+@utility drag-ghost {
+  @apply bg-raised opacity-50;
+}

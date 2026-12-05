@@ -4,7 +4,7 @@ import { addCategory } from './items'
 import { libraryWith } from './testing'
 
 describe('groupByCategory', () => {
-  it('follows category order, puts uncategorized last, sorts by name and drops empty groups', () => {
+  it('follows category order, puts uncategorized last, keeps members in order and drops empty groups', () => {
     const library = libraryWith({ name: 'Zipper pulls' }, { name: 'Axe' }, { name: 'Loose', categoryId: null })
     const clothes = addCategory(library, 'Clothes')
     addCategory(library, 'Empty')
@@ -13,7 +13,7 @@ describe('groupByCategory', () => {
     const groups = groupByCategory(library, library.items, (item) => item)
     expect(groups.map((g) => [g.category?.name ?? null, g.members.map((i) => i.name)])).toEqual([
       ['Clothes', ['Shell']],
-      ['Gear', ['Axe', 'Zipper pulls']],
+      ['Gear', ['Zipper pulls', 'Axe']],
       [null, ['Loose']],
     ])
   })
@@ -33,7 +33,7 @@ describe('matchesSearch', () => {
 })
 
 describe('groupByBag', () => {
-  it('follows bag order, keeps empty bags, puts loose items last, and sorts by category then name', () => {
+  it('follows bag order, keeps empty bags, puts loose items last, and keeps entries in order', () => {
     const library = libraryWith({ name: 'Beacon' }, { name: 'Axe' })
     const clothes = addCategory(library, 'Clothes')
     library.items.push({ ...library.items[0]!, id: 'shell', name: 'Shell', categoryId: clothes.id })
@@ -49,15 +49,15 @@ describe('groupByBag', () => {
       { itemId: axe!.id, bagId: 'gone' },
     ]
     const items = new Map(library.items.map((item) => [item.id, item]))
-    const groups = groupByBag(library, bags, entries, (entry) => items.get(entry.itemId))
+    const groups = groupByBag(bags, entries)
     expect(groups.map((g) => [g.bag?.id ?? null, g.members.map((e) => items.get(e.itemId)!.name)])).toEqual([
-      ['pack', ['Beacon', 'Shell']],
+      ['pack', ['Shell', 'Beacon']],
       ['empty', []],
       [null, ['Axe', 'Axe']],
     ])
   })
 
   it('leaves out an empty "not in a bag" group', () => {
-    expect(groupByBag({ categories: [] }, [], [], () => undefined)).toEqual([])
+    expect(groupByBag([], [])).toEqual([])
   })
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DragHandle from '@/components/DragHandle.vue'
 import type { Item } from '@/library/schema'
 import { formatGrams } from '@/settings/weightUnit'
 
@@ -8,10 +9,11 @@ defineEmits<{ open: [] }>()
 </script>
 
 <template>
-  <li>
+  <li class="flex" :data-drag-id="item.id">
+    <DragHandle class="pl-2" />
     <button
       type="button"
-      class="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
+      class="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 pl-1 text-left hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
       @click="$emit('open')"
     >
       <span class="min-w-0 flex-1">

@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { Backpack, FileText, FolderCog, Package, Plus, Search } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import { vSortable } from '@/components/sortable'
 import CategoriesDialog from '@/inventory/components/CategoriesDialog.vue'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
 import ItemRow from '@/inventory/components/ItemRow.vue'
 import { groupByCategory, matchesSearch } from '@/library/grouping'
+import { dropItem } from '@/library/items'
+import type { Placement } from '@/library/order'
 import type { Item } from '@/library/schema'
 import { library } from '@/library/store'
 import { formatGrams } from '@/settings/weightUnit'
@@ -24,7 +27,7 @@ const visible = computed(() =>
   ),
 )
 // Bags are the bag catalog, so they get their own group at the top rather than sitting in their categories.
-const bags = computed(() => visible.value.filter((item) => item.isBag).sort((a, b) => a.name.localeCompare(b.name)))
+const bags = computed(() => visible.value.filter((item) => item.isBag))
 const groups = computed(() =>
   groupByCategory(
     library,
@@ -33,6 +36,18 @@ const groups = computed(() =>
   ),
 )
 const archivedCount = computed(() => library.items.filter((item) => item.archived).length)
+
+// Items drag between categories (recategorizing them); bags only reorder among themselves.
+const categoryDrag = useId()
+const bagDrag = useId()
+const NO_CATEGORY = 'none'
+function dropIntoCategory(id: string, key: string, placement: Placement) {
+  dropItem(library, id, key === NO_CATEGORY ? null : key, placement)
+}
+function dropBag(id: string, _key: string, placement: Placement) {
+  const bag = library.items.find((item) => item.id === id)
+  if (bag) dropItem(library, id, bag.categoryId, placement)
+}
 
 const total = (items: Item[]) => items.reduce((sum, item) => sum + (item.weightG ?? 0), 0)
 
@@ -91,12 +106,15 @@ function add(categoryId: string | null = null, isBag = false) {
           <span class="text-xs text-muted tabular-nums">{{ bags.length }}</span>
           <AppButton class="ml-auto" size="sm" variant="ghost" :icon="Plus" label="Add a bag" @click="add(null, true)" />
         </div>
-        <ul class="divide-y overflow-hidden rounded-lg border bg-surface">
+        <ul
+          v-sortable="{ group: bagDrag, key: 'bags', ids: bags.map((bag) => bag.id), onDrop: dropBag }"
+          class="divide-y overflow-hidden rounded-lg border bg-surface"
+        >
           <ItemRow v-for="item in bags" :key="item.id" :item="item" @open="edit(item)" />
         </ul>
       </section>
 
-      <section v-for="group in groups" :key="group.category?.id ?? 'none'">
+      <section v-for="group in groups" :key="group.category?.id ?? NO_CATEGORY">
         <div class="mb-1.5 flex items-center gap-2">
           <h2 class="eyebrow">{{ group.category?.name ?? 'Uncategorized' }}</h2>
           <span class="text-xs text-muted tabular-nums">
@@ -111,7 +129,15 @@ function add(categoryId: string | null = null, isBag = false) {
             @click="add(group.category?.id ?? null)"
           />
         </div>
-        <ul class="divide-y overflow-hidden rounded-lg border bg-surface">
+        <ul
+          v-sortable="{
+            group: categoryDrag,
+            key: group.category?.id ?? NO_CATEGORY,
+            ids: group.members.map((item) => item.id),
+            onDrop: dropIntoCategory,
+          }"
+          class="divide-y overflow-hidden rounded-lg border bg-surface"
+        >
           <ItemRow v-for="item in group.members" :key="item.id" :item="item" @open="edit(item)" />
         </ul>
       </section>

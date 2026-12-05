@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { updateItem } from './items'
+import { addCategory, updateItem } from './items'
 import {
   addBag,
   addEntry,
   addItemByName,
+  dropEntry,
   bagName,
   createTemplate,
   createTrip,
@@ -216,5 +217,35 @@ describe('addItemByName', () => {
     updateItem(library, idOf(library, 'Crampons'), { archived: true })
     const trip = createTrip(library, { name: 'Baker' })
     expect(addItemByName(library, trip, 'Crampons').created).toBe(true)
+  })
+})
+
+describe('dropEntry', () => {
+  it('moves an entry into another bag, next to the entry it was dropped beside', () => {
+    const { library, glacier } = setup()
+    const before = glacier.entries.map((entry) => entry.itemId)
+    const last = before.at(-1)!
+    dropEntry(library, glacier, last, { bagId: null }, { before: before[0]! })
+    expect(glacier.entries.map((entry) => entry.itemId)).toEqual([last, ...before.slice(0, -1)])
+    expect(glacier.entries[0]!.bagId).toBeNull()
+  })
+
+  it('recategorizes the item when dropped into another category', () => {
+    const { library, ski } = setup()
+    const clothes = addCategory(library, 'Clothes')
+    const itemId = ski.entries[0]!.itemId
+    dropEntry(library, ski, itemId, { categoryId: clothes.id }, null)
+    expect(library.items.find((item) => item.id === itemId)!.categoryId).toBe(clothes.id)
+    expect(ski.entries[0]!.itemId).toBe(itemId)
+  })
+
+  it('keeps a trip entry’s packed state', () => {
+    const { library } = setup()
+    const trip = createTrip(library, { name: 'Baker' })
+    addEntry(trip, idOf(library, 'Beacon'))
+    addEntry(trip, idOf(library, 'Crampons'))
+    trip.entries[1]!.packed = true
+    dropEntry(library, trip, idOf(library, 'Crampons'), { bagId: null }, { before: idOf(library, 'Beacon') })
+    expect(trip.entries.map((entry) => entry.packed)).toEqual([true, false])
   })
 })
