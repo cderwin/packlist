@@ -42,7 +42,9 @@ export interface ListTotals {
   consumableG: number
   /** Entries whose item has no weight yet (not counted in any total). */
   unknownCount: number
-  /** By category id (null: uncategorized). */
+  /** The list's catalog bags themselves. */
+  bagsG: number
+  /** By category id (null: uncategorized), for entries; the bags themselves are `bagsG`. */
   byCategory: Map<string | null, number>
   /** By the list's bag id (null: not in a bag); a catalog bag's own weight counts toward it. */
   byBag: Map<string | null, number>
@@ -61,6 +63,7 @@ export function listTotals(library: Pick<Library, 'items'>, list: PackingList): 
     wornG: 0,
     consumableG: 0,
     unknownCount: 0,
+    bagsG: 0,
     byCategory: new Map(),
     byBag: new Map(),
   }
@@ -69,18 +72,23 @@ export function listTotals(library: Pick<Library, 'items'>, list: PackingList): 
     if (item.worn) totals.wornG += grams
     else if (item.consumable) totals.consumableG += grams
     else totals.baseG += grams
-    add(totals.byCategory, item.categoryId, grams)
     add(totals.byBag, bagId, grams)
   }
   for (const entry of list.entries) {
     const item = items.get(entry.itemId)
     if (!item || entry.quantity === 0) continue
-    if (item.weightG === null) totals.unknownCount += 1
-    else count(item, item.weightG * entry.quantity, entry.bagId)
+    if (item.weightG === null) {
+      totals.unknownCount += 1
+      continue
+    }
+    count(item, item.weightG * entry.quantity, entry.bagId)
+    add(totals.byCategory, item.categoryId, item.weightG * entry.quantity)
   }
   for (const bag of list.bags) {
     const item = bag.kind === 'catalog' ? items.get(bag.itemId) : undefined
-    if (item?.weightG != null) count(item, item.weightG, bag.id)
+    if (item?.weightG == null) continue
+    count(item, item.weightG, bag.id)
+    totals.bagsG += item.weightG
   }
   return totals
 }

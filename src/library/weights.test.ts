@@ -62,14 +62,15 @@ describe('listTotals', () => {
       wornG: 1500,
       consumableG: 240,
       unknownCount: 1,
+      bagsG: 900,
     })
   })
 
-  it('sums by bag and by category', () => {
+  it('sums by bag (with the bag itself) and by category (without)', () => {
     const totals = listTotals(library, list)
     const gear = library.categories[0]!.id
     expect(totals.byBag).toEqual(new Map([[null, 1500], ['pack', 240 + 160 + 900]]))
-    expect(totals.byCategory).toEqual(new Map([[gear, 1500 + 240 + 900], [null, 160]]))
+    expect(totals.byCategory).toEqual(new Map([[gear, 1500 + 240], [null, 160]]))
   })
 
   it('skips entries with a quantity of zero', () => {

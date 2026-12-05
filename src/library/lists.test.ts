@@ -1,6 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import { updateItem } from './items'
-import { createTemplate, createTrip, mergeTemplates } from './lists'
+import {
+  addBag,
+  addEntry,
+  bagName,
+  createTemplate,
+  createTrip,
+  deleteTemplate,
+  duplicateTemplate,
+  mergeTemplates,
+  removeBag,
+  renameBag,
+  setEntryBag,
+  setQuantity,
+  swapItem,
+  updateTemplate,
+} from './lists'
+import { parseLibrary, serializeLibrary } from './storage'
 import { idOf, libraryWith } from './testing'
 
 function setup() {
@@ -82,5 +98,90 @@ describe('createTrip', () => {
   it('can start empty', () => {
     const { library } = setup()
     expect(createTrip(library, { name: 'Overnight' })).toMatchObject({ bags: [], entries: [], templateIds: [] })
+  })
+})
+
+describe('editing a list', () => {
+  it('adds an item once, unpacked on a trip', () => {
+    const { library, ski } = setup()
+    const trip = createTrip(library, { name: 'Baker' })
+    const crampons = idOf(library, 'Crampons')
+    addEntry(trip, crampons, { quantity: 2 })
+    addEntry(trip, crampons)
+    addEntry(ski, crampons)
+    expect(trip.entries).toEqual([{ itemId: crampons, quantity: 2, bagId: null, packed: false }])
+    expect(ski.entries.at(-1)).toEqual({ itemId: crampons, quantity: 1, bagId: null })
+  })
+
+  it('swaps an item, keeping its quantity and bag', () => {
+    const { library, glacier } = setup()
+    const [socks, beacon] = [idOf(library, 'Ski socks'), idOf(library, 'Beacon')]
+    swapItem(glacier, socks, beacon)
+    expect(glacier.entries[0]).toEqual({ itemId: beacon, quantity: 2, bagId: 'gl-pack' })
+  })
+
+  it('merges a swap into an entry already on the list', () => {
+    const { library, glacier } = setup()
+    const [socks, crampons] = [idOf(library, 'Ski socks'), idOf(library, 'Crampons')]
+    swapItem(glacier, crampons, socks)
+    expect(glacier.entries).toEqual([{ itemId: socks, quantity: 2, bagId: 'gl-pack' }])
+  })
+
+  it('unpacks a swapped item on a trip', () => {
+    const { library, ski } = setup()
+    const trip = createTrip(library, { name: 'Baker', templateIds: [ski.id] })
+    trip.entries[0]!.packed = true
+    swapItem(trip, trip.entries[0]!.itemId, idOf(library, 'Crampons'))
+    expect(trip.entries[0]).toMatchObject({ itemId: idOf(library, 'Crampons'), packed: false })
+  })
+
+  it('removes a bag, leaving its items in no bag', () => {
+    const { glacier } = setup()
+    removeBag(glacier, 'gl-pack')
+    expect(glacier.bags.map((b) => b.id)).toEqual(['gl-boot'])
+    expect(glacier.entries.every((e) => e.bagId === null)).toBe(true)
+  })
+
+  it('adds a catalog bag once, and names bags', () => {
+    const { library, ski } = setup()
+    const pack = idOf(library, 'Hyperlite 55')
+    expect(addBag(ski, { itemId: pack }).id).toBe('ski-pack')
+    const duffel = addBag(ski, { name: ' Duffel ' })
+    renameBag(ski, duffel.id, 'Big duffel')
+    expect(ski.bags.map((bag) => bagName(library, bag))).toEqual(['Hyperlite 55', 'Boot bag', 'Big duffel'])
+  })
+
+  it('only puts entries in the list’s own bags', () => {
+    const { library, ski } = setup()
+    setEntryBag(ski, idOf(library, 'Beacon'), 'gl-pack')
+    expect(ski.entries[0]?.bagId).toBe('ski-boot')
+    setQuantity(ski, idOf(library, 'Beacon'), -3)
+    expect(ski.entries[0]?.quantity).toBe(0)
+  })
+})
+
+describe('managing templates', () => {
+  it('duplicates a template with its own bag ids', () => {
+    const { library, glacier } = setup()
+    const copy = duplicateTemplate(library, glacier.id)!
+    expect(copy.name).toBe('Glacier (copy)')
+    expect(copy.bags.map((b) => b.id)).not.toContain('gl-pack')
+    expect(copy.entries.map((e) => e.bagId)).toEqual([copy.bags[0]!.id, copy.bags[0]!.id])
+    expect(() => parseLibrary(serializeLibrary(library))).not.toThrow()
+  })
+
+  it('deletes a template, leaving trips started from it', () => {
+    const { library, ski, glacier } = setup()
+    const trip = createTrip(library, { name: 'Baker', templateIds: [ski.id, glacier.id] })
+    deleteTemplate(library, ski.id)
+    expect(library.templates).toEqual([glacier])
+    expect(trip.templateIds).toEqual([glacier.id])
+    expect(trip.entries).toHaveLength(3)
+  })
+
+  it('updates a template’s details, ignoring an empty name', () => {
+    const { library, ski } = setup()
+    updateTemplate(library, ski.id, { name: '  ', description: ' Day tours ' })
+    expect(ski).toMatchObject({ name: 'Ski day', description: 'Day tours' })
   })
 })
