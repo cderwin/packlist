@@ -8,6 +8,7 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import { vSortable } from '@/components/sortable'
 import { groupByBag, groupByCategory } from '@/library/grouping'
 import { bagName, dropEntry, type EntryGroup } from '@/library/lists'
+import { dropCategory } from '@/library/items'
 import type { Placement } from '@/library/order'
 import type { Trip, TripEntry } from '@/library/schema'
 import { library } from '@/library/store'
@@ -60,6 +61,13 @@ function drop(itemId: string, key: string, placement: Placement) {
   if (group) dropEntry(library, props.trip, itemId, group.target, placement)
 }
 
+// Grouped by category, the categories themselves drag too. Their order is the library's, shared by every list.
+const sectionDrag = useId()
+const categoryIds = computed(() =>
+  groupMode.value === 'category' ? groups.value.map((group) => group.key).filter((key) => key !== 'none') : [],
+)
+const dropSection = (id: string, _key: string, placement: Placement) => dropCategory(library, id, placement)
+
 async function reset() {
   const confirmed = await confirm({
     title: 'Unpack everything?',
@@ -96,9 +104,17 @@ async function reset() {
       Everything’s packed.
     </p>
 
-    <div class="space-y-6">
-      <section v-for="group in groups" :key="group.key">
+    <div
+      v-sortable="{ group: sectionDrag, key: 'sections', ids: categoryIds, onDrop: dropSection, handle: 'section' }"
+      class="space-y-6"
+    >
+      <section
+        v-for="group in groups"
+        :key="group.key"
+        :data-drag-id="categoryIds.includes(group.key) ? group.key : undefined"
+      >
         <div class="mb-1.5 flex items-center gap-2">
+          <DragHandle v-if="categoryIds.includes(group.key)" drags="section" class="-ml-1 px-0" />
           <h2 class="eyebrow">{{ group.title }}</h2>
           <span class="text-xs text-muted tabular-nums">{{ group.packed }}/{{ group.entries.length }}</span>
         </div>

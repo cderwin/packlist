@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addCategory, dropItem, itemUsage, moveCategory, removeCategory, removeItem } from './items'
+import { addCategory, dropCategory, dropItem, itemUsage, moveCategory, removeCategory, removeItem } from './items'
 import { createTemplate } from './lists'
 import { idOf, libraryWith } from './testing'
 
@@ -64,5 +64,18 @@ describe('dropItem', () => {
       ['Shell', true],
       ['Probe', true],
     ])
+  })
+})
+
+describe('dropCategory', () => {
+  it('moves a category next to the one it was dropped beside', () => {
+    const library = libraryWith()
+    for (const name of ['Clothes', 'Food', 'Tech']) addCategory(library, name)
+    const id = (name: string) => library.categories.find((category) => category.name === name)!.id
+    // A list showing only Gear and Tech: dropping Tech above Gear puts it right before Gear.
+    dropCategory(library, id('Tech'), { before: id('Gear') })
+    expect(library.categories.map((category) => category.name)).toEqual(['Tech', 'Gear', 'Clothes', 'Food'])
+    dropCategory(library, id('Tech'), { after: id('Food') })
+    expect(library.categories.map((category) => category.name)).toEqual(['Gear', 'Clothes', 'Food', 'Tech'])
   })
 })

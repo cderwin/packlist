@@ -30,6 +30,11 @@ export function moveCategory(library: Library, id: string, offset: -1 | 1): void
   library.categories.splice(to, 0, category!)
 }
 
+/** A category dragged into a new place in the category order, next to the category it was dropped beside. */
+export function dropCategory(library: Library, id: string, placement: Placement): void {
+  moveTo(library.categories, (category) => category.id, id, placement)
+}
+
 /** Remove a category; its items become uncategorized. */
 export function removeCategory(library: Library, id: string): void {
   library.categories = library.categories.filter((c) => c.id !== id)

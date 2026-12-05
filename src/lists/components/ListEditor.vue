@@ -2,6 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { Backpack, ListPlus } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
+import DragHandle from '@/components/DragHandle.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { vSortable } from '@/components/sortable'
@@ -16,6 +17,7 @@ import {
   type AnyList,
   type EntryGroup,
 } from '@/library/lists'
+import { dropCategory } from '@/library/items'
 import type { Placement } from '@/library/order'
 import type { TemplateEntry } from '@/library/schema'
 import { library } from '@/library/store'
@@ -59,6 +61,13 @@ function drop(itemId: string, key: string, placement: Placement) {
   if (group) dropEntry(library, props.list, itemId, group.target, placement)
 }
 
+// Grouped by category, the categories themselves drag too. Their order is the library's, shared by every list.
+const sectionDrag = useId()
+const categoryIds = computed(() =>
+  groupMode.value === 'category' ? groups.value.map((group) => group.key).filter((key) => key !== 'none') : [],
+)
+const dropSection = (id: string, _key: string, placement: Placement) => dropCategory(library, id, placement)
+
 const weightOf = (entries: TemplateEntry[]) =>
   entries.reduce((sum, entry) => sum + (itemOf(entry)?.weightG ?? 0) * entry.quantity, 0)
 
@@ -96,9 +105,17 @@ const edit = ref({ open: false, itemId: null as string | null })
       <AppButton class="mt-4" variant="primary" :icon="ListPlus" @click="pickerOpen = true">Add items</AppButton>
     </EmptyState>
 
-    <div class="space-y-6">
-      <section v-for="group in groups" :key="group.key">
+    <div
+      v-sortable="{ group: sectionDrag, key: 'sections', ids: categoryIds, onDrop: dropSection, handle: 'section' }"
+      class="space-y-6"
+    >
+      <section
+        v-for="group in groups"
+        :key="group.key"
+        :data-drag-id="categoryIds.includes(group.key) ? group.key : undefined"
+      >
         <div class="mb-1.5 flex items-center gap-2">
+          <DragHandle v-if="categoryIds.includes(group.key)" drags="section" class="-ml-1 px-0" />
           <h2 class="eyebrow">{{ group.title }}</h2>
           <span class="text-xs text-muted tabular-nums">{{ group.entries.length }} · {{ formatGrams(weightOf(group.entries)) }}</span>
         </div>

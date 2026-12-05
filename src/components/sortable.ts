@@ -7,7 +7,8 @@ import { placementAt, type Placement } from '@/library/order'
  *
  * SortableJS moves rows around the page itself, but here the page is drawn from the library, so on a drop the
  * directive puts the row back where it was and reports the drop instead; changing the library redraws the page.
- * Rows to drag carry `data-drag-id` (the id reported), and their handle `data-drag-handle`.
+ * Things to drag carry `data-drag-id` (the id reported), and their handle `data-drag-handle` naming what it drags
+ * ("row" or "section"), so sortable sections of sortable rows each pick up only their own handles.
  */
 export interface SortableList {
   /** Lists sharing a group can trade rows; a list alone in its group only reorders. */
@@ -18,6 +19,8 @@ export interface SortableList {
   ids: readonly string[]
   /** A row dropped into the list `key`, next to its new neighbors. */
   onDrop: (id: string, key: string, placement: Placement) => void
+  /** What's dragged: list rows (the default), or whole sections of a page. */
+  handle?: 'row' | 'section'
 }
 
 const lists = new WeakMap<HTMLElement, { value: SortableList; sortable: Sortable }>()
@@ -27,7 +30,7 @@ export const vSortable: Directive<HTMLElement, SortableList> = {
     let restoreBefore: Node | null = null
     const sortable = Sortable.create(el, {
       group: value.group,
-      handle: '[data-drag-handle]',
+      handle: `[data-drag-handle="${value.handle ?? 'row'}"]`,
       draggable: '[data-drag-id]',
       animation: 150,
       ghostClass: 'drag-ghost',

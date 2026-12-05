@@ -2,6 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { Backpack, FileText, FolderCog, Package, Plus, Search } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
+import DragHandle from '@/components/DragHandle.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { vSortable } from '@/components/sortable'
@@ -9,7 +10,7 @@ import CategoriesDialog from '@/inventory/components/CategoriesDialog.vue'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
 import ItemRow from '@/inventory/components/ItemRow.vue'
 import { groupByCategory, matchesSearch } from '@/library/grouping'
-import { dropItem } from '@/library/items'
+import { dropCategory, dropItem } from '@/library/items'
 import type { Placement } from '@/library/order'
 import type { Item } from '@/library/schema'
 import { library } from '@/library/store'
@@ -48,6 +49,11 @@ function dropBag(id: string, _key: string, placement: Placement) {
   const bag = library.items.find((item) => item.id === id)
   if (bag) dropItem(library, id, bag.categoryId, placement)
 }
+
+// Categories drag too (Bags stays first, uncategorized last).
+const sectionDrag = useId()
+const categoryIds = computed(() => groups.value.flatMap((group) => (group.category ? [group.category.id] : [])))
+const dropSection = (id: string, _key: string, placement: Placement) => dropCategory(library, id, placement)
 
 const total = (items: Item[]) => items.reduce((sum, item) => sum + (item.weightG ?? 0), 0)
 
@@ -99,7 +105,10 @@ function add(categoryId: string | null = null, isBag = false) {
 
     <p v-if="visible.length === 0" class="text-muted">Nothing matches “{{ search }}”.</p>
 
-    <div class="space-y-6">
+    <div
+      v-sortable="{ group: sectionDrag, key: 'sections', ids: categoryIds, onDrop: dropSection, handle: 'section' }"
+      class="space-y-6"
+    >
       <section v-if="bags.length > 0" aria-labelledby="bags-heading">
         <div class="mb-1.5 flex items-center gap-2">
           <h2 id="bags-heading" class="eyebrow">Bags</h2>
@@ -114,8 +123,9 @@ function add(categoryId: string | null = null, isBag = false) {
         </ul>
       </section>
 
-      <section v-for="group in groups" :key="group.category?.id ?? NO_CATEGORY">
+      <section v-for="group in groups" :key="group.category?.id ?? NO_CATEGORY" :data-drag-id="group.category?.id">
         <div class="mb-1.5 flex items-center gap-2">
+          <DragHandle v-if="group.category" drags="section" class="-ml-1 px-0" />
           <h2 class="eyebrow">{{ group.category?.name ?? 'Uncategorized' }}</h2>
           <span class="text-xs text-muted tabular-nums">
             {{ group.members.length }} · {{ formatGrams(total(group.members)) }}
