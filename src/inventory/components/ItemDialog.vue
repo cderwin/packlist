@@ -4,10 +4,12 @@ import { Archive, ArchiveRestore, Trash2 } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import { confirm } from '@/components/confirm'
-import { addCategory, addItem, itemUsage, removeItem, updateItem } from '@/library/items'
+import { addItem, itemUsage, removeItem, updateItem } from '@/library/items'
 import { library } from '@/library/store'
 import { parseWeight, weightInputValue } from '@/library/weights'
 import { weightUnit } from '@/settings/weightUnit'
+import { categoryChoiceError, resolveCategoryChoice, UNCATEGORIZED } from '../categoryChoice'
+import CategoryPicker from './CategoryPicker.vue'
 
 /** Adding or editing an inventory item. */
 
@@ -26,8 +28,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{ saved: [itemId: string] }>()
 
-const NEW_CATEGORY = '__new__'
-const UNCATEGORIZED = ''
 
 const item = computed(() => library.items.find((i) => i.id === props.itemId) ?? null)
 const form = reactive({
@@ -62,8 +62,7 @@ const weightG = computed(() => (form.weight.trim() === '' ? null : parseWeight(f
 const errors = computed(() => ({
   name: form.name.trim() === '' ? 'Give it a name' : null,
   weight: form.weight.trim() !== '' && weightG.value === null ? 'A weight is a number, like 230 or 1.5' : null,
-  newCategory:
-    form.categoryId === NEW_CATEGORY && form.newCategory.trim() === '' ? 'Name the new category' : null,
+  newCategory: categoryChoiceError(form.categoryId, form.newCategory),
 }))
 const valid = computed(() => Object.values(errors.value).every((error) => error === null))
 
@@ -81,12 +80,7 @@ const usageText = computed(() => {
 function save() {
   submitted.value = true
   if (!valid.value) return
-  const categoryId =
-    form.categoryId === NEW_CATEGORY
-      ? addCategory(library, form.newCategory).id
-      : form.categoryId === UNCATEGORIZED
-        ? null
-        : form.categoryId
+  const categoryId = resolveCategoryChoice(library, form.categoryId, form.newCategory)
   const fields = {
     name: form.name.trim(),
     categoryId,
@@ -137,27 +131,19 @@ function restore() {
         <span v-if="submitted && errors.name" class="text-danger">{{ errors.name }}</span>
       </label>
       <div class="grid gap-4 sm:grid-cols-2">
-        <label class="block space-y-1">
-          <span class="font-medium">Category</span>
-          <select v-model="form.categoryId" class="field">
-            <option :value="UNCATEGORIZED">Uncategorized</option>
-            <option v-for="category in library.categories" :key="category.id" :value="category.id">
-              {{ category.name }}
-            </option>
-            <option :value="NEW_CATEGORY">New category…</option>
-          </select>
-        </label>
+        <div class="space-y-1">
+          <span class="block font-medium" aria-hidden="true">Category</span>
+          <div class="space-y-2">
+            <CategoryPicker v-model="form.categoryId" v-model:new-name="form.newCategory" label="Category" />
+          </div>
+          <span v-if="submitted && errors.newCategory" class="text-danger">{{ errors.newCategory }}</span>
+        </div>
         <label class="block space-y-1">
           <span class="font-medium">Weight of one ({{ weightUnit }})</span>
           <input v-model="form.weight" class="field tabular-nums" inputmode="decimal" placeholder="Unknown" />
           <span v-if="errors.weight" class="text-danger">{{ errors.weight }}</span>
         </label>
       </div>
-      <label v-if="form.categoryId === NEW_CATEGORY" class="block space-y-1">
-        <span class="font-medium">New category</span>
-        <input v-model="form.newCategory" class="field" autocomplete="off" placeholder="e.g. Clothes" />
-        <span v-if="submitted && errors.newCategory" class="text-danger">{{ errors.newCategory }}</span>
-      </label>
       <label class="block space-y-1">
         <span class="font-medium">Notes</span>
         <textarea v-model="form.notes" class="field" rows="2" placeholder="Size, model, where it lives…" />

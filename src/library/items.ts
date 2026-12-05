@@ -14,6 +14,12 @@ export function renameCategory(library: Library, id: string, name: string): void
   if (category) category.name = name.trim()
 }
 
+/** The category with a name, ignoring case and surrounding spaces. */
+export function findCategoryByName(library: Pick<Library, 'categories'>, name: string): Category | undefined {
+  const key = name.trim().toLowerCase()
+  return library.categories.find((category) => category.name.toLowerCase() === key)
+}
+
 /** Move a category up (-1) or down (+1) in the order lists show them in. */
 export function moveCategory(library: Library, id: string, offset: -1 | 1): void {
   const from = library.categories.findIndex((c) => c.id === id)

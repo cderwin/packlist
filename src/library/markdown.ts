@@ -1,4 +1,4 @@
-import { addCategory, addItem, findItemByName } from './items'
+import { addCategory, addItem, findCategoryByName, findItemByName } from './items'
 import { createTemplate, createTrip } from './lists'
 import { newId } from './ids'
 import type { Item, Library, ListBag, Template, Trip } from './schema'
@@ -144,9 +144,6 @@ export function planImport(nodes: readonly OutlineNode[], roles: ReadonlyMap<str
   return [...rows.values()]
 }
 
-const byName = <T extends { name: string }>(things: readonly T[], name: string) =>
-  things.find((thing) => thing.name.toLowerCase() === name.toLowerCase())
-
 /** What an import would add to the library, for the preview. */
 export function importSummary(library: Library, rows: readonly ImportRow[]) {
   const categories = new Set(rows.map((row) => row.category).filter((name) => name !== null))
@@ -155,7 +152,7 @@ export function importSummary(library: Library, rows: readonly ImportRow[]) {
     items: rows.length,
     newItems: rows.filter((row) => !findItemByName(library, row.name)).length,
     categories: categories.size,
-    newCategories: [...categories].filter((name) => !byName(library.categories, name)).length,
+    newCategories: [...categories].filter((name) => !findCategoryByName(library, name)).length,
     bags: bags.size,
     catalogBags: [...bags].filter((name) => findItemByName(library, name)?.isBag).length,
     packed: rows.filter((row) => row.packed).length,
@@ -176,7 +173,7 @@ export interface ImportOptions {
  */
 export function applyImport(library: Library, rows: readonly ImportRow[], options: ImportOptions): Template | Trip {
   const categoryId = (name: string | null) =>
-    name === null ? null : (byName(library.categories, name) ?? addCategory(library, name)).id
+    name === null ? null : (findCategoryByName(library, name) ?? addCategory(library, name)).id
 
   const bags = new Map<string, ListBag>()
   const bagId = (name: string | null) => {
