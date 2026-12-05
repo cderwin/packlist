@@ -32,6 +32,7 @@ just web-build     # production build into dist/
 | `src/inventory/` | The inventory page's dialogs (items, categories) and rows |
 | `src/lists/` | The list editor shared by templates and trips (`ListEditor`: entries, bags, item picker, swap) and the weight panel; the group-by preference |
 | `src/templates/` | The template pages' dialogs |
+| `src/trips/` | Packing a trip (`PackList`), its details dialog and progress bar |
 | `src/settings/` | Per-device preferences (weight unit) and data export/import |
 | `src/components/` | Shared components: the app's navigation (`AppNav`, `sections.ts`), `AppButton`, `AppDialog` and `confirm()`, `PageHeader`, `EmptyState`, `SegmentedControl`, `QuantityStepper`, `ActionMenu` |
 | `src/styles/` | `tokens.css` (every color and the typeface) and `tailwind.css` (Tailwind themed from them) |

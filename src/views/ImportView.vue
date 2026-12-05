@@ -48,8 +48,7 @@ function importList() {
     name: name.value.trim() || defaultName.value,
     keepPacked: keepPacked.value,
   })
-  // The trip page comes in the next change; until then a trip import lands on the trip list.
-  void router.push(as.value === 'template' ? { name: 'template', params: { id: list.id } } : { name: 'trips' })
+  void router.push({ name: as.value === 'template' ? 'template' : 'trip', params: { id: list.id } })
 }
 </script>
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Copy, Pencil, Trash2 } from '@lucide/vue'
+import { Copy, Mountain, Pencil, Trash2 } from '@lucide/vue'
 import ActionMenu from '@/components/ActionMenu.vue'
 import AppButton from '@/components/AppButton.vue'
 import { confirm } from '@/components/confirm'
@@ -46,6 +46,7 @@ const actions = [
   <template v-if="template">
     <PageHeader :title="template.name" :description="template.description || undefined">
       <template #actions>
+        <AppButton :icon="Mountain" :to="{ name: 'trip-new', query: { template: template.id } }">Start a trip</AppButton>
         <ActionMenu :actions="actions" :label="`Actions for ${template.name}`" />
       </template>
     </PageHeader>

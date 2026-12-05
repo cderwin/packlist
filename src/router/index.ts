@@ -12,6 +12,18 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/TripsView.vue'),
   },
   {
+    // ?template=<id> (repeatable) preselects templates to start from.
+    path: '/trips/new',
+    name: 'trip-new',
+    component: () => import('@/views/NewTripView.vue'),
+  },
+  {
+    path: '/trips/:id',
+    name: 'trip',
+    component: () => import('@/views/TripView.vue'),
+    props: true,
+  },
+  {
     path: '/templates',
     name: 'templates',
     component: () => import('@/views/TemplatesView.vue'),
