@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Backpack, FolderCog, Package, Plus, Search } from '@lucide/vue'
+import { Backpack, FileText, FolderCog, Package, Plus, Search } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -64,6 +64,7 @@ function add(categoryId: string | null = null, isBag = false) {
     description="Add your gear once here, then build templates and trips from it."
   >
     <div class="mt-4 flex flex-wrap justify-center gap-2">
+      <AppButton :icon="FileText" :to="{ name: 'import' }">Import a list</AppButton>
       <AppButton :icon="Backpack" @click="add(null, true)">Add a bag</AppButton>
       <AppButton variant="primary" :icon="Plus" @click="add()">Add item</AppButton>
     </div>

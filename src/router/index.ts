@@ -22,6 +22,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/InventoryView.vue'),
   },
   {
+    // Not in the navigation: reached from the inventory, templates, trips and settings.
+    path: '/import',
+    name: 'import',
+    component: () => import('@/views/ImportView.vue'),
+  },
+  {
     path: '/settings',
     name: 'settings',
     component: () => import('@/views/SettingsView.vue'),

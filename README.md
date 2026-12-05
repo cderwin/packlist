@@ -28,6 +28,7 @@ just web-build     # production build into dist/
 | `src/router/` | Routes |
 | `src/views/` | Route-level pages |
 | `src/library/` | The data: `schema.ts` (types and validation), operations (`items.ts`, `lists.ts`), `weights.ts`, `storage.ts` and `migrations/` (JSON in browser storage and exported files), `store.ts` (the app's reactive copy, saved on every change) |
+| `src/import/` | The Markdown list import's preview (the parsing and import live in `src/library/markdown.ts`) |
 | `src/inventory/` | The inventory page's dialogs (items, categories) and rows |
 | `src/settings/` | Per-device preferences (weight unit) and data export/import |
 | `src/components/` | Shared components: the app's navigation (`AppNav`, `sections.ts`), `AppButton`, `AppDialog` and `confirm()`, `PageHeader`, `EmptyState`, `SegmentedControl` |

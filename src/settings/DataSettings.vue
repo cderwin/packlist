@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { Download, Upload } from '@lucide/vue'
+import { Download, FileText, Upload } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import { confirm } from '@/components/confirm'
 import { library, replaceLibrary } from '@/library/store'
@@ -61,6 +61,7 @@ async function importLibrary(event: Event) {
     <div class="flex flex-wrap gap-2">
       <AppButton :icon="Download" @click="exportLibrary">Export</AppButton>
       <AppButton :icon="Upload" @click="fileInput?.click()">Import…</AppButton>
+      <AppButton :icon="FileText" :to="{ name: 'import' }">Import a Markdown list</AppButton>
       <input ref="file" type="file" accept="application/json,.json" class="hidden" @change="importLibrary" />
     </div>
     <p
