@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, useId, useTemplateRef } from 'vue'
 import { CircleCheck, Circle, Eye, EyeOff, RotateCcw } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import { confirm } from '@/components/confirm'
 import DragHandle from '@/components/DragHandle.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import AppSelect from '@/components/select/AppSelect.vue'
+import { slide } from '@/components/slide'
 import { vSortable } from '@/components/sortable'
 import { groupByBag, groupByCategory } from '@/library/grouping'
-import { bagName, dropEntry, type EntryGroup } from '@/library/lists'
+import { bagName, dropEntry, setEntryBag, type EntryGroup } from '@/library/lists'
 import { dropCategory } from '@/library/items'
 import type { Placement } from '@/library/order'
 import type { Trip, TripEntry } from '@/library/schema'
@@ -24,7 +26,6 @@ const props = defineProps<{ trip: Trip }>()
 const hidePacked = ref(false)
 const items = computed(() => new Map(library.items.map((item) => [item.id, item])))
 const itemOf = (entry: TripEntry) => items.value.get(entry.itemId)
-const bags = computed(() => new Map(props.trip.bags.map((bag) => [bag.id, bagName(library, bag)])))
 const progress = computed(() => packingProgress(props.trip))
 
 // Entries with a quantity of zero aren't going, so there's nothing to pack.
@@ -68,6 +69,44 @@ const categoryIds = computed(() =>
 )
 const dropSection = (id: string, _key: string, placement: Placement) => dropCategory(library, id, placement)
 
+const bagOptions = computed(() => [
+  { value: '', label: 'No bag' },
+  ...props.trip.bags.map((bag) => ({ value: bag.id, label: bagName(library, bag) })),
+])
+
+// Changing a bag grouped by bag: the chip shows the new bag at once, then after a beat the row slides over to it
+// (so you see what's about to move, and where). Grouped by category nothing moves, so it just changes.
+const MOVE_DELAY_MS = 350
+const list = useTemplateRef<HTMLElement>('list')
+const pendingBags = reactive(new Map<string, string | null>())
+const moveTimers = new Map<string, number>()
+const bagShown = (entry: TripEntry) =>
+  (pendingBags.has(entry.itemId) ? pendingBags.get(entry.itemId) : entry.bagId) ?? ''
+
+function moveNow(itemId: string) {
+  window.clearTimeout(moveTimers.get(itemId))
+  moveTimers.delete(itemId)
+  const bagId = pendingBags.get(itemId) ?? null
+  pendingBags.delete(itemId)
+  return () => setEntryBag(props.trip, itemId, bagId)
+}
+
+function chooseBag(itemId: string, value: string) {
+  const bagId = value || null
+  if (groupMode.value !== 'bag') {
+    setEntryBag(props.trip, itemId, bagId)
+    return
+  }
+  window.clearTimeout(moveTimers.get(itemId))
+  pendingBags.set(itemId, bagId)
+  moveTimers.set(
+    itemId,
+    window.setTimeout(() => void slide(list.value, moveNow(itemId), itemId), MOVE_DELAY_MS),
+  )
+}
+// Leaving mid-beat still makes the change.
+onBeforeUnmount(() => [...pendingBags.keys()].forEach((itemId) => moveNow(itemId)()))
+
 async function reset() {
   const confirmed = await confirm({
     title: 'Unpack everything?',
@@ -105,6 +144,7 @@ async function reset() {
     </p>
 
     <div
+      ref="list"
       v-sortable="{ group: sectionDrag, key: 'sections', ids: categoryIds, onDrop: dropSection, handle: 'section' }"
       class="space-y-6"
     >
@@ -128,7 +168,8 @@ async function reset() {
               type="button"
               role="checkbox"
               :aria-checked="entry.packed"
-              class="flex min-w-0 flex-1 items-center gap-3 py-3 pr-3 pl-1 text-left select-none hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
+              class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-1 text-left select-none hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
+              :class="trip.bags.length > 0 ? 'pr-2' : 'pr-3'"
               @click="togglePacked(trip, entry.itemId)"
             >
               <CircleCheck v-if="entry.packed" class="size-5 flex-none text-good" aria-hidden="true" />
@@ -137,16 +178,22 @@ async function reset() {
                 {{ itemOf(entry)?.name }}
                 <span v-if="entry.quantity > 1" class="text-muted tabular-nums">×{{ entry.quantity }}</span>
               </span>
-              <span
-                v-if="groupMode === 'category' && entry.bagId"
-                class="max-w-28 truncate rounded bg-raised px-1.5 py-0.5 text-xs text-muted"
-              >
-                {{ bags.get(entry.bagId) }}
-              </span>
               <span class="hidden w-16 text-right text-muted tabular-nums sm:block">
                 {{ formatGrams(itemOf(entry)?.weightG == null ? null : itemOf(entry)!.weightG! * entry.quantity) }}
               </span>
             </button>
+            <!-- Outside the button: tapping the row packs it, tapping the chip picks its bag. -->
+            <div v-if="trip.bags.length > 0" class="flex flex-none items-center pr-3">
+              <AppSelect
+                class="w-24 sm:w-28"
+                size="chip"
+                :model-value="bagShown(entry)"
+                :options="bagOptions"
+                :config="{ match: 'substring' }"
+                :label="`Bag for ${itemOf(entry)?.name}`"
+                @update:model-value="chooseBag(entry.itemId, $event)"
+              />
+            </div>
           </li>
           <li v-if="group.shown.length === 0" class="px-3 py-3 text-muted">Empty. Drag items here.</li>
         </ul>

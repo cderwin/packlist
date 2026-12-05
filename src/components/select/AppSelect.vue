@@ -33,7 +33,8 @@ const props = withDefaults(
     mode?: 'pick' | 'text'
     config?: SuggestConfig
     placeholder?: string | undefined
-    size?: 'sm' | 'md'
+    /** `chip`: a small tag-like picker inside a row; its empty value ('') is drawn quieter, as unset. */
+    size?: 'sm' | 'md' | 'chip'
     /** Offer to create what's typed when nothing matches it exactly, labelled this way. */
     createLabel?: ((text: string) => string) | undefined
     disabled?: boolean
@@ -123,11 +124,14 @@ function startSearch(event: Event) {
   searching.value = true
 }
 
-const fieldClass = computed(() =>
-  props.size === 'sm'
-    ? 'w-full truncate rounded border bg-raised py-1 pr-6 pl-1.5 text-xs text-ink placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/40 focus:outline-none'
-    : 'field truncate pr-8',
-)
+const fieldClass = computed(() => {
+  const focus = 'focus:border-accent focus:ring-2 focus:ring-accent/40 focus:outline-none'
+  if (props.size === 'md') return 'field truncate pr-8'
+  if (props.size === 'sm')
+    return `w-full truncate rounded border bg-raised py-1 pr-6 pl-1.5 text-xs text-ink placeholder:text-muted ${focus}`
+  const unset = model.value === '' ? 'border-dashed bg-transparent' : 'border-transparent bg-raised'
+  return `w-full cursor-pointer truncate rounded border py-0.5 pr-5 pl-1.5 text-xs text-muted hover:text-ink focus:text-ink ${unset} ${focus}`
+})
 </script>
 
 <template>
@@ -158,10 +162,10 @@ const fieldClass = computed(() =>
       <ComboboxTrigger
         tabindex="-1"
         class="absolute inset-y-0 right-0 flex items-center text-muted hover:text-ink"
-        :class="size === 'sm' ? 'px-1' : 'px-2'"
+        :class="size === 'md' ? 'px-2' : 'px-1'"
         :aria-label="`Show ${label.toLowerCase()} options`"
       >
-        <ChevronDown :class="size === 'sm' ? 'size-3.5' : 'size-4'" aria-hidden="true" />
+        <ChevronDown :class="{ md: 'size-4', sm: 'size-3.5', chip: 'size-3' }[size]" aria-hidden="true" />
       </ComboboxTrigger>
     </ComboboxAnchor>
 

@@ -38,7 +38,12 @@ Building blocks:
   how loosely text matches and what's offered first (`config`: `match`, `recent`,
   `limit`; options can carry a `group`, `hint`, `keywords` and `weight`), and can
   offer to create what's typed (`createLabel`). `mode="text"` makes a text field
-  with suggestions instead. `size="sm"` is the compact one for list rows.
+  with suggestions instead. `size="sm"` is the compact one for list rows;
+  `size="chip"` is a tag-like picker inside a row (its empty value drawn dashed, as
+  unset).
+- `slide()` (`components/slide.ts`): make a change that moves rows (by
+  `data-drag-id`) and animate them to their new places instead of jumping. It
+  respects reduced motion.
 - `ActionMenu` (Reka UI): a ⋮ menu of actions, the destructive ones last.
 - `v-sortable` (`components/sortable.ts`, SortableJS) and `DragHandle`: rows dragged
   by a grip, within a list or between lists sharing a group; with
