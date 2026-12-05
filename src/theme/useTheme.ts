@@ -1,7 +1,7 @@
 import { readonly, ref } from 'vue'
 
 /**
- * The color theme: `data-bs-theme` on <html>, which Bootstrap and the design tokens (src/styles/tokens.css) restyle
+ * The color theme: `data-theme` on <html>, which the design tokens (src/styles/tokens.css) restyle
  * from. The viewer's choice is kept in localStorage; until they choose, the OS preference applies (and is followed
  * when it changes), defaulting to dark.
  */
@@ -29,7 +29,7 @@ const theme = ref<Theme>(stored() ?? system())
 
 function apply(value: Theme) {
   theme.value = value
-  document.documentElement.dataset.bsTheme = value
+  document.documentElement.dataset.theme = value
 }
 
 /** Set the theme before the app mounts, so the first paint is already in it. */

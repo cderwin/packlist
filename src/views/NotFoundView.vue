@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import PageHeader from '@/components/PageHeader.vue'
 </script>
 
 <template>
-  <div class="container py-5">
-    <h1 class="h3">Not found</h1>
-    <p class="text-body-secondary">That page does not exist.</p>
-    <RouterLink class="btn btn-outline-secondary" :to="{ name: 'home' }">Back home</RouterLink>
-  </div>
+  <PageHeader title="Not found" description="That page does not exist." />
+  <RouterLink :to="{ name: 'trips' }" class="rounded-md border px-3 py-1.5 font-medium hover:bg-raised">
+    Back to trips
+  </RouterLink>
 </template>

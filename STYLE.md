@@ -7,7 +7,7 @@ using them; `src/styles/tokens.css` holds the values.
 
 Every color is a CSS custom property, `--pl-*`, written in OKLCH (so tokens at the
 same lightness look equally heavy), with values for both themes:
-`[data-bs-theme="dark"]` (the default) and `[data-bs-theme="light"]`.
+`[data-theme="dark"]` (the default) and `[data-theme="light"]`.
 
 | Group | Tokens | Use |
 | --- | --- | --- |
@@ -16,18 +16,21 @@ same lightness look equally heavy), with values for both themes:
 | Accent | `--pl-accent` | Primary buttons, active states, focus |
 | Status | `--pl-{good,warning,danger}` and `-bg` / `-fg` | Dots, icons and lines; tinted chip fill and its text |
 
-Bootstrap is themed from these in `src/styles/bootstrap-theme.scss`: its runtime
-`--bs-*` variables, buttons, forms, modals, dropdowns, tables, list groups and the
-contextual classes (`text-bg-success` → good, `warning` → warning, `danger` →
-danger, `info` → accent). Use stock Bootstrap components and classes; style a
-component yourself only when Bootstrap has nothing for it.
+Components use them through Tailwind (v4), themed in `src/styles/tailwind.css`:
+each token is a Tailwind color, so classes read `bg-surface`, `text-muted`,
+`border-line`, `bg-accent text-on-accent`, `bg-danger-bg text-danger-fg`, and
+opacity modifiers work (`bg-surface/95`). The surface color is `page` (`bg-page`).
+Tailwind's own palette is turned off (`--color-*: initial`), so `bg-red-500`
+and friends don't exist. Tokens switch with the theme, so components need no
+`dark:` variants. Borders default to `--pl-line`.
 
 Need a new color? Add a token to `tokens.css`, for both themes, and list it here
 first.
 
 ## Theme (`src/theme/`)
 
-`useTheme()`: the theme (`dark` | `light`), `setTheme`, `toggle`. It starts from
+`useTheme()`: the theme (`dark` | `light`, as `data-theme` on `<html>`), `setTheme`,
+`toggle`. It starts from
 `localStorage.packlistTheme`, else the OS preference, else dark.
 
 ## Icons
@@ -39,12 +42,21 @@ colors as hex.
 ## Typography
 
 One family, Geist (`var(--pl-font)`, self-hosted from `@fontsource/geist`, weights
-400–700). No monospace anywhere; numbers that line up use `.tnum`
-(`font-variant-numeric: tabular-nums`). Body and controls are 14px; overlines
-(`.overline`) are 11px / 500, uppercase.
+400–700; Tailwind's `font-sans` and `font-mono` are both it). No monospace
+anywhere; numbers that line up use `tabular-nums`.
+
+| Role | Classes |
+| --- | --- |
+| Wordmark | `text-[19px] font-semibold tracking-tight` |
+| Page title | `text-2xl font-semibold tracking-tight` |
+| Body and controls | `text-sm` (the body default) |
+| Chips, segmented controls | `text-xs font-medium` |
+| Eyebrow label above a group | `eyebrow` (11px / 500, uppercase, `text-muted`) |
 
 ## Guardrails
 
 `just web-lint` (and CI) runs ESLint (no color literals in `.ts`/`.vue` outside
 `src/theme/` and `src/styles/`) and Stylelint (no hex, named colors or color
 functions, and no `font-family` but `var(--pl-font)`, outside `tokens.css`).
+With Tailwind's palette off, color utilities can only name tokens; don't reach
+around that with arbitrary values (`bg-[#…]`).

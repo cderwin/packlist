@@ -27,7 +27,9 @@ before reporting done.
 - Group code by feature (`src/<feature>/` with its `components/`, types and
   composables) as it grows; `src/views/` holds route-level pages, `src/components/`
   shared ones.
-- Colors and fonts come only from the design tokens (`src/styles/tokens.css`,
-  `--pl-*`); the lint guardrails enforce it. Prefer stock Bootstrap classes.
+- Style with Tailwind utilities in templates. Colors and fonts come only from
+  the design tokens (`src/styles/tokens.css`, `--pl-*`, exposed as Tailwind
+  colors like `bg-surface`); Tailwind's own palette is off and the lint
+  guardrails enforce the rest. Icons are Lucide (`@lucide/vue`).
 - Keep changes small and focused; don't refactor or reformat code you weren't
   asked to touch.

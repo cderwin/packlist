@@ -1,0 +1,49 @@
+/*
+ * Tailwind, themed from the design tokens (tokens.css). Tailwind's own palette is turned off, so the only colors
+ * utilities can use are the tokens below: `bg-surface`, `text-muted`, `border-line`, `bg-accent/20`, ... Tokens
+ * switch with the theme, so components need no `dark:` variants.
+ */
+@import "tailwindcss";
+
+@theme inline {
+  --color-*: initial;
+  --color-page: var(--pl-bg);
+  --color-surface: var(--pl-surface);
+  --color-raised: var(--pl-raised);
+  --color-line: var(--pl-line);
+  --color-ink: var(--pl-ink);
+  --color-muted: var(--pl-muted);
+  --color-link: var(--pl-link);
+  --color-accent: var(--pl-accent);
+  --color-on-accent: var(--pl-on-accent);
+  --color-good: var(--pl-good);
+  --color-good-bg: var(--pl-good-bg);
+  --color-good-fg: var(--pl-good-fg);
+  --color-warning: var(--pl-warning);
+  --color-warning-bg: var(--pl-warning-bg);
+  --color-warning-fg: var(--pl-warning-fg);
+  --color-danger: var(--pl-danger);
+  --color-danger-bg: var(--pl-danger-bg);
+  --color-danger-fg: var(--pl-danger-fg);
+  --font-sans: var(--pl-font);
+  /* No monospace anywhere (STYLE.md), even in code and kbd. */
+  --font-mono: var(--pl-font);
+}
+
+@layer base {
+  /* Tailwind's borders default to currentColor; ours are the line token. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop {
+    border-color: var(--color-line);
+  }
+
+  body {
+    @apply bg-page text-sm text-ink antialiased;
+  }
+}
+
+@utility eyebrow {
+  @apply text-[11px] font-medium tracking-[0.06em] text-muted uppercase;
+}
