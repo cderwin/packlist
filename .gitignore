@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.local
+.vite/
+
+# env files (VITE_* settings go in .env.example with empty values)
+.env
+.env.*
+!.env.example
+
+.claude/
+.DS_Store

@@ -1,0 +1,323 @@
+// Bootstrap, themed from the design tokens (tokens.css). Sass variables set what Bootstrap compiles; the runtime
+// --bs-* variables and the few rules below point stock components at the tokens, so components need no colors of
+// their own. Bootstrap's contextual utilities (text-bg-success, bg-danger, …) compile to rgb() from Sass, so
+// those are re-pointed here too.
+
+$font-family-sans-serif: var(--pl-font);
+$font-family-monospace: var(--pl-font);
+$font-size-base: 0.875rem; // 14px body and controls
+$border-radius: 6px;
+$border-radius-lg: 10px;
+$border-radius-pill: 999px;
+
+@import "bootstrap/scss/bootstrap";
+
+:root,
+[data-bs-theme] {
+  --bs-body-bg: var(--pl-bg);
+  --bs-body-color: var(--pl-ink);
+  --bs-secondary-color: var(--pl-muted);
+  --bs-tertiary-color: var(--pl-muted);
+  --bs-tertiary-bg: var(--pl-surface);
+  --bs-secondary-bg: var(--pl-raised);
+  --bs-border-color: var(--pl-line);
+  --bs-border-color-translucent: var(--pl-line);
+  --bs-emphasis-color: var(--pl-ink);
+  --bs-heading-color: var(--pl-ink);
+  --bs-link-color: var(--pl-link);
+  --bs-link-hover-color: var(--pl-ink);
+  --bs-primary: var(--pl-accent);
+  --bs-focus-ring-color: color-mix(in oklch, var(--pl-accent) 40%, transparent);
+  --bs-success: var(--pl-good);
+  --bs-warning: var(--pl-warning);
+  --bs-danger: var(--pl-danger);
+  --bs-form-valid-color: var(--pl-good);
+  --bs-form-valid-border-color: var(--pl-good);
+  --bs-form-invalid-color: var(--pl-danger);
+  --bs-form-invalid-border-color: var(--pl-danger);
+}
+
+// --- status: Bootstrap's success / warning / danger, and info (a run in progress), onto the status tokens
+
+$status-levels: (
+  "success": "good",
+  "warning": "warning",
+  "danger": "danger",
+);
+
+@each $tone, $level in $status-levels {
+  :root,
+  [data-bs-theme] {
+    --bs-#{$tone}-bg-subtle: var(--pl-#{$level}-bg);
+    --bs-#{$tone}-text-emphasis: var(--pl-#{$level}-fg);
+    --bs-#{$tone}-border-subtle: color-mix(in oklch, var(--pl-#{$level}) 45%, transparent);
+  }
+
+  .text-bg-#{$tone} {
+    color: var(--pl-#{$level}-fg) !important;
+    background-color: var(--pl-#{$level}-bg) !important;
+  }
+
+  .bg-#{$tone} {
+    background-color: var(--pl-#{$level}) !important;
+  }
+
+  .text-#{$tone} {
+    color: var(--pl-#{$level}) !important;
+  }
+
+  .btn-outline-#{$tone} {
+    --bs-btn-color: var(--pl-#{$level});
+    --bs-btn-border-color: var(--pl-#{$level});
+    --bs-btn-hover-bg: var(--pl-#{$level}-bg);
+    --bs-btn-hover-color: var(--pl-#{$level}-fg);
+    --bs-btn-hover-border-color: var(--pl-#{$level});
+    --bs-btn-active-bg: var(--pl-#{$level}-bg);
+    --bs-btn-active-color: var(--pl-#{$level}-fg);
+    --bs-btn-active-border-color: var(--pl-#{$level});
+    --bs-btn-disabled-color: var(--pl-#{$level});
+    --bs-btn-disabled-border-color: var(--pl-#{$level});
+  }
+}
+
+// In progress: informational, so the accent rather than a status level.
+:root,
+[data-bs-theme] {
+  --bs-info-bg-subtle: color-mix(in oklch, var(--pl-accent) 18%, var(--pl-surface));
+  --bs-info-text-emphasis: var(--pl-ink);
+  --bs-info-border-subtle: color-mix(in oklch, var(--pl-accent) 45%, transparent);
+  --bs-secondary-bg-subtle: var(--pl-raised);
+  --bs-secondary-text-emphasis: var(--pl-ink);
+  --bs-secondary-border-subtle: var(--pl-line);
+}
+
+.text-bg-info {
+  color: var(--pl-ink) !important;
+  background-color: color-mix(in oklch, var(--pl-accent) 22%, var(--pl-surface)) !important;
+}
+
+.bg-info {
+  background-color: var(--pl-accent) !important;
+}
+
+.text-bg-primary {
+  color: var(--pl-on-accent) !important;
+  background-color: var(--pl-accent) !important;
+}
+
+.text-bg-secondary {
+  color: var(--pl-muted) !important;
+  background-color: var(--pl-raised) !important;
+}
+
+.bg-secondary {
+  background-color: var(--pl-muted) !important;
+}
+
+.text-secondary {
+  color: var(--pl-muted) !important;
+}
+
+// --- buttons
+
+.btn-primary {
+  --bs-btn-bg: var(--pl-accent);
+  --bs-btn-border-color: var(--pl-accent);
+  --bs-btn-color: var(--pl-on-accent);
+  --bs-btn-hover-bg: color-mix(in oklch, var(--pl-accent) 88%, var(--pl-ink));
+  --bs-btn-hover-border-color: var(--bs-btn-hover-bg);
+  --bs-btn-hover-color: var(--pl-on-accent);
+  --bs-btn-active-bg: color-mix(in oklch, var(--pl-accent) 80%, var(--pl-ink));
+  --bs-btn-active-border-color: var(--bs-btn-active-bg);
+  --bs-btn-active-color: var(--pl-on-accent);
+  --bs-btn-disabled-bg: var(--pl-accent);
+  --bs-btn-disabled-border-color: var(--pl-accent);
+  --bs-btn-disabled-color: var(--pl-on-accent);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--pl-accent);
+  --bs-btn-border-color: var(--pl-accent);
+  --bs-btn-hover-bg: var(--pl-accent);
+  --bs-btn-hover-border-color: var(--pl-accent);
+  --bs-btn-hover-color: var(--pl-on-accent);
+  --bs-btn-active-bg: var(--pl-accent);
+  --bs-btn-active-border-color: var(--pl-accent);
+  --bs-btn-active-color: var(--pl-on-accent);
+}
+
+.btn-secondary {
+  --bs-btn-bg: var(--pl-raised);
+  --bs-btn-border-color: var(--pl-line);
+  --bs-btn-color: var(--pl-ink);
+  --bs-btn-hover-bg: var(--pl-surface);
+  --bs-btn-hover-border-color: var(--pl-line);
+  --bs-btn-hover-color: var(--pl-ink);
+  --bs-btn-active-bg: var(--pl-surface);
+  --bs-btn-active-border-color: var(--pl-line);
+  --bs-btn-active-color: var(--pl-ink);
+}
+
+// segmented controls, icon buttons
+.btn-outline-secondary {
+  --bs-btn-color: var(--pl-muted);
+  --bs-btn-border-color: var(--pl-line);
+  --bs-btn-hover-bg: var(--pl-raised);
+  --bs-btn-hover-color: var(--pl-ink);
+  --bs-btn-hover-border-color: var(--pl-line);
+  --bs-btn-active-bg: var(--pl-accent);
+  --bs-btn-active-color: var(--pl-on-accent);
+  --bs-btn-active-border-color: var(--pl-accent);
+  --bs-btn-disabled-color: var(--pl-muted);
+  --bs-btn-disabled-border-color: var(--pl-line);
+}
+
+.btn-link {
+  --bs-btn-color: var(--pl-link);
+  --bs-btn-hover-color: var(--pl-ink);
+  --bs-btn-active-color: var(--pl-ink);
+}
+
+.btn-close {
+  --bs-btn-close-focus-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+.btn:focus-visible {
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+// --- surfaces and forms
+
+.modal-content,
+.dropdown-menu,
+.card,
+.popover {
+  background: var(--pl-surface);
+  border-color: var(--pl-line);
+}
+
+.modal {
+  --bs-modal-bg: var(--pl-surface);
+  --bs-modal-border-color: var(--pl-line);
+  --bs-modal-header-border-color: var(--pl-line);
+  --bs-modal-footer-border-color: var(--pl-line);
+}
+
+.modal-title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dropdown-menu {
+  --bs-dropdown-bg: var(--pl-surface);
+  --bs-dropdown-border-color: var(--pl-line);
+  --bs-dropdown-divider-bg: var(--pl-line);
+  --bs-dropdown-link-color: var(--pl-ink);
+  --bs-dropdown-link-hover-color: var(--pl-ink);
+  --bs-dropdown-link-hover-bg: var(--pl-raised);
+  --bs-dropdown-link-active-color: var(--pl-on-accent);
+  --bs-dropdown-link-active-bg: var(--pl-accent);
+  --bs-dropdown-header-color: var(--pl-muted);
+}
+
+.card {
+  --bs-card-bg: var(--pl-surface);
+  --bs-card-border-color: var(--pl-line);
+}
+
+.form-control,
+.form-select {
+  background-color: var(--pl-raised);
+  border-color: var(--pl-line);
+  color: var(--pl-ink);
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--pl-raised);
+  border-color: var(--pl-accent);
+  color: var(--pl-ink);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+.form-control::placeholder {
+  color: var(--pl-muted);
+}
+
+.input-group-text {
+  background-color: var(--pl-surface);
+  border-color: var(--pl-line);
+  color: var(--pl-muted);
+}
+
+.form-check-input {
+  background-color: var(--pl-raised);
+  border-color: var(--pl-line);
+}
+
+.form-check-input:checked {
+  background-color: var(--pl-accent);
+  border-color: var(--pl-accent);
+}
+
+.form-check-input:focus {
+  border-color: var(--pl-accent);
+  box-shadow: 0 0 0 0.25rem var(--bs-focus-ring-color);
+}
+
+.form-range::-webkit-slider-thumb {
+  background-color: var(--pl-accent);
+}
+
+.form-range::-moz-range-thumb {
+  background-color: var(--pl-accent);
+}
+
+.form-range::-webkit-slider-runnable-track,
+.form-range::-moz-range-track {
+  background-color: var(--pl-line);
+}
+
+.table {
+  --bs-table-color: var(--pl-ink);
+  --bs-table-bg: transparent;
+  --bs-table-border-color: var(--pl-line);
+  --bs-table-hover-bg: var(--pl-raised);
+  --bs-table-hover-color: var(--pl-ink);
+  --bs-table-striped-bg: var(--pl-raised);
+  --bs-table-striped-color: var(--pl-ink);
+  --bs-table-active-bg: var(--pl-raised);
+  --bs-table-active-color: var(--pl-ink);
+}
+
+.list-group {
+  --bs-list-group-bg: var(--pl-surface);
+  --bs-list-group-border-color: var(--pl-line);
+  --bs-list-group-color: var(--pl-ink);
+  --bs-list-group-action-hover-bg: var(--pl-raised);
+  --bs-list-group-action-hover-color: var(--pl-ink);
+  --bs-list-group-active-bg: var(--pl-accent);
+  --bs-list-group-active-border-color: var(--pl-accent);
+  --bs-list-group-active-color: var(--pl-on-accent);
+}
+
+.progress {
+  --bs-progress-bg: var(--pl-raised);
+  --bs-progress-bar-bg: var(--pl-accent);
+}
+
+.nav-tabs {
+  --bs-nav-tabs-border-color: var(--pl-line);
+  --bs-nav-tabs-link-active-bg: var(--pl-surface);
+  --bs-nav-tabs-link-active-border-color: var(--pl-line) var(--pl-line) var(--pl-surface);
+}
+
+// Overlines: a small uppercase label above a group.
+.overline {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--pl-muted);
+}

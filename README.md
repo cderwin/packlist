@@ -1,0 +1,30 @@
+# packlist
+
+A webapp for managing packing lists: template lists, a catalog of items to swap
+between lists, and trip-specific lists started from a template. (Name not final.)
+
+Frontend only: a Vue 3 + Vite + TypeScript SPA with vue-router, styled with
+Bootstrap themed from design tokens (see [STYLE.md](STYLE.md)).
+
+## Development
+
+Needs Node 26 and [just](https://github.com/casey/just).
+
+```sh
+just web-install   # npm ci
+just web-dev       # dev server on http://localhost:5173
+just check         # typecheck + ESLint/Stylelint guardrails (what CI runs)
+just web-build     # production build into dist/
+```
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| `src/main.ts` | App entry: fonts, tokens, Bootstrap theme, router, theme init |
+| `src/router/` | Routes |
+| `src/views/` | Route-level pages |
+| `src/styles/` | `tokens.css` (every color and the typeface) and `bootstrap-theme.scss` |
+| `src/theme/` | `useTheme()`: dark/light theme, persisted in localStorage |
+| `src/assets/main.css` | Global layout rules |
+| `public/` | Static files served as-is (favicon) |

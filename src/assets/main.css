@@ -1,0 +1,15 @@
+/* dvh: a phone's browser bars come and go, and 100vh would leave the page's bottom under them. */
+body {
+  min-height: 100dvh;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+#app > main {
+  position: relative;
+  flex: 1 1 auto;
+}

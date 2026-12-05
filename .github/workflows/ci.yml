@@ -1,0 +1,28 @@
+# Typecheck, style lint and build (what `just check` and `just web-build` run). Runs on PRs and pushes to main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  webapp:
+    name: Webapp checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      # Style guardrails (STYLE.md)
+      - run: npm run lint
+      - run: npm run lint:style
+      - run: npm run build
