@@ -20,6 +20,12 @@ export function formatWeight(grams: number, unit: WeightUnit): string {
   return `${value} ${unit}`
 }
 
+/** A weight as an input's value in the given unit: a plain number, without needless decimals ("1240", "2.73"). */
+export function weightInputValue(grams: number | null, unit: WeightUnit): string {
+  if (grams === null) return ''
+  return String(Number((grams / GRAMS_PER[unit]).toFixed(DECIMALS[unit] + 1)))
+}
+
 /** Parse a weight typed in the given unit back into grams; null when it isn't a non-negative number. */
 export function parseWeight(text: string, unit: WeightUnit): number | null {
   const value = Number(text.replace(/,/g, '').trim())

@@ -1,10 +1,127 @@
 <script setup lang="ts">
-import { Package } from '@lucide/vue'
+import { computed, ref } from 'vue'
+import { Backpack, FolderCog, Package, Plus, Search } from '@lucide/vue'
+import AppButton from '@/components/AppButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import CategoriesDialog from '@/inventory/components/CategoriesDialog.vue'
+import ItemDialog from '@/inventory/components/ItemDialog.vue'
+import ItemRow from '@/inventory/components/ItemRow.vue'
+import { groupByCategory, matchesSearch } from '@/library/grouping'
+import type { Item } from '@/library/schema'
+import { library } from '@/library/store'
+import { formatGrams } from '@/settings/weightUnit'
+
+const search = ref('')
+const showArchived = ref(false)
+
+const categories = computed(() => new Map(library.categories.map((c) => [c.id, c])))
+const visible = computed(() =>
+  library.items.filter(
+    (item) =>
+      (showArchived.value || !item.archived) &&
+      matchesSearch(item, item.categoryId ? categories.value.get(item.categoryId) : undefined, search.value),
+  ),
+)
+// Bags are the bag catalog, so they get their own group at the top rather than sitting in their categories.
+const bags = computed(() => visible.value.filter((item) => item.isBag).sort((a, b) => a.name.localeCompare(b.name)))
+const groups = computed(() =>
+  groupByCategory(
+    library,
+    visible.value.filter((item) => !item.isBag),
+    (item) => item,
+  ),
+)
+const archivedCount = computed(() => library.items.filter((item) => item.archived).length)
+
+const total = (items: Item[]) => items.reduce((sum, item) => sum + (item.weightG ?? 0), 0)
+
+// One dialog for adding and editing; these say which.
+const dialog = ref({ open: false, itemId: null as string | null, categoryId: null as string | null, isBag: false })
+const categoriesOpen = ref(false)
+
+function edit(item: Item) {
+  dialog.value = { open: true, itemId: item.id, categoryId: null, isBag: false }
+}
+
+function add(categoryId: string | null = null, isBag = false) {
+  dialog.value = { open: true, itemId: null, categoryId, isBag }
+}
 </script>
 
 <template>
-  <PageHeader title="Inventory" description="All your gear, and the bags you carry it in." />
-  <EmptyState :icon="Package" title="No items yet" description="The inventory is coming soon." />
+  <PageHeader title="Inventory" description="All your gear, and the bags you carry it in.">
+    <template #actions>
+      <AppButton :icon="FolderCog" @click="categoriesOpen = true">Categories</AppButton>
+      <AppButton variant="primary" :icon="Plus" @click="add()">Add item</AppButton>
+    </template>
+  </PageHeader>
+
+  <EmptyState
+    v-if="library.items.length === 0"
+    :icon="Package"
+    title="No items yet"
+    description="Add your gear once here, then build templates and trips from it."
+  >
+    <div class="mt-4 flex flex-wrap justify-center gap-2">
+      <AppButton :icon="Backpack" @click="add(null, true)">Add a bag</AppButton>
+      <AppButton variant="primary" :icon="Plus" @click="add()">Add item</AppButton>
+    </div>
+  </EmptyState>
+
+  <template v-else>
+    <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <label class="relative min-w-48 flex-1">
+        <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+        <input v-model="search" type="search" class="field pl-8" placeholder="Search items" aria-label="Search items" />
+      </label>
+      <label v-if="archivedCount > 0" class="flex items-center gap-2 text-muted">
+        <input v-model="showArchived" type="checkbox" />
+        Show archived ({{ archivedCount }})
+      </label>
+    </div>
+
+    <p v-if="visible.length === 0" class="text-muted">Nothing matches “{{ search }}”.</p>
+
+    <div class="space-y-6">
+      <section v-if="bags.length > 0" aria-labelledby="bags-heading">
+        <div class="mb-1.5 flex items-center gap-2">
+          <h2 id="bags-heading" class="eyebrow">Bags</h2>
+          <span class="text-xs text-muted tabular-nums">{{ bags.length }}</span>
+          <AppButton class="ml-auto" size="sm" variant="ghost" :icon="Plus" label="Add a bag" @click="add(null, true)" />
+        </div>
+        <ul class="divide-y overflow-hidden rounded-lg border bg-surface">
+          <ItemRow v-for="item in bags" :key="item.id" :item="item" @open="edit(item)" />
+        </ul>
+      </section>
+
+      <section v-for="group in groups" :key="group.category?.id ?? 'none'">
+        <div class="mb-1.5 flex items-center gap-2">
+          <h2 class="eyebrow">{{ group.category?.name ?? 'Uncategorized' }}</h2>
+          <span class="text-xs text-muted tabular-nums">
+            {{ group.members.length }} · {{ formatGrams(total(group.members)) }}
+          </span>
+          <AppButton
+            class="ml-auto"
+            size="sm"
+            variant="ghost"
+            :icon="Plus"
+            :label="`Add to ${group.category?.name ?? 'Uncategorized'}`"
+            @click="add(group.category?.id ?? null)"
+          />
+        </div>
+        <ul class="divide-y overflow-hidden rounded-lg border bg-surface">
+          <ItemRow v-for="item in group.members" :key="item.id" :item="item" @open="edit(item)" />
+        </ul>
+      </section>
+    </div>
+  </template>
+
+  <ItemDialog
+    v-model:open="dialog.open"
+    :item-id="dialog.itemId"
+    :category-id="dialog.categoryId"
+    :is-bag="dialog.isBag"
+  />
+  <CategoriesDialog v-model:open="categoriesOpen" />
 </template>

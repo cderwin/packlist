@@ -14,6 +14,15 @@ export function renameCategory(library: Library, id: string, name: string): void
   if (category) category.name = name.trim()
 }
 
+/** Move a category up (-1) or down (+1) in the order lists show them in. */
+export function moveCategory(library: Library, id: string, offset: -1 | 1): void {
+  const from = library.categories.findIndex((c) => c.id === id)
+  const to = from + offset
+  if (from < 0 || to < 0 || to >= library.categories.length) return
+  const [category] = library.categories.splice(from, 1)
+  library.categories.splice(to, 0, category!)
+}
+
 /** Remove a category; its items become uncategorized. */
 export function removeCategory(library: Library, id: string): void {
   library.categories = library.categories.filter((c) => c.id !== id)

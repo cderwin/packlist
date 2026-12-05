@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatWeight, listTotals, parseWeight } from './weights'
+import { formatWeight, listTotals, parseWeight, weightInputValue } from './weights'
 import { idOf, libraryWith } from './testing'
 
 describe('formatWeight', () => {
@@ -11,6 +11,18 @@ describe('formatWeight', () => {
     [0, 'lb', '0.00 lb'],
   ] as const)('%d g in %s is %s', (grams, unit, text) => {
     expect(formatWeight(grams, unit)).toBe(text)
+  })
+})
+
+describe('weightInputValue', () => {
+  it('shows a plain number, one decimal finer than the display', () => {
+    expect(weightInputValue(1240, 'g')).toBe('1240')
+    expect(weightInputValue(1240, 'lb')).toBe('2.734')
+    expect(weightInputValue(null, 'oz')).toBe('')
+  })
+
+  it('round-trips through parseWeight closely enough', () => {
+    expect(parseWeight(weightInputValue(1240, 'oz'), 'oz')).toBeCloseTo(1240, 0)
   })
 })
 

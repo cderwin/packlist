@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addCategory, itemUsage, removeCategory, removeItem } from './items'
+import { addCategory, itemUsage, moveCategory, removeCategory, removeItem } from './items'
 import { createTemplate } from './lists'
 import { idOf, libraryWith } from './testing'
 
@@ -38,5 +38,17 @@ describe('removeCategory', () => {
     removeCategory(library, gloves.id)
     expect(library.categories.map((c) => c.name)).toEqual(['Gear'])
     expect(library.items[0]?.categoryId).toBeNull()
+  })
+})
+
+describe('moveCategory', () => {
+  it('moves a category, and stops at the ends', () => {
+    const library = libraryWith()
+    const [gear, clothes] = [library.categories[0]!, addCategory(library, 'Clothes')]
+    moveCategory(library, clothes.id, -1)
+    expect(library.categories.map((c) => c.name)).toEqual(['Clothes', 'Gear'])
+    moveCategory(library, clothes.id, -1)
+    moveCategory(library, gear.id, 1)
+    expect(library.categories.map((c) => c.name)).toEqual(['Clothes', 'Gear'])
   })
 })
