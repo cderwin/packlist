@@ -8,7 +8,7 @@ import { addItem, itemUsage, removeItem, updateItem } from '@/library/items'
 import { library } from '@/library/store'
 import { parseWeight, weightInputValue } from '@/library/weights'
 import { weightUnit } from '@/settings/weightUnit'
-import { categoryChoiceError, resolveCategoryChoice, UNCATEGORIZED } from '../categoryChoice'
+import { resolveCategoryChoice, UNCATEGORIZED } from '../categoryChoice'
 import CategoryPicker from './CategoryPicker.vue'
 
 /** Adding or editing an inventory item. */
@@ -62,7 +62,6 @@ const weightG = computed(() => (form.weight.trim() === '' ? null : parseWeight(f
 const errors = computed(() => ({
   name: form.name.trim() === '' ? 'Give it a name' : null,
   weight: form.weight.trim() !== '' && weightG.value === null ? 'A weight is a number, like 230 or 1.5' : null,
-  newCategory: categoryChoiceError(form.categoryId, form.newCategory),
 }))
 const valid = computed(() => Object.values(errors.value).every((error) => error === null))
 
@@ -133,10 +132,7 @@ function restore() {
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="space-y-1">
           <span class="block font-medium" aria-hidden="true">Category</span>
-          <div class="space-y-2">
-            <CategoryPicker v-model="form.categoryId" v-model:new-name="form.newCategory" label="Category" />
-          </div>
-          <span v-if="submitted && errors.newCategory" class="text-danger">{{ errors.newCategory }}</span>
+          <CategoryPicker v-model="form.categoryId" v-model:new-name="form.newCategory" label="Category" />
         </div>
         <label class="block space-y-1">
           <span class="font-medium">Weight of one ({{ weightUnit }})</span>

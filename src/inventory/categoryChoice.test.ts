@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { libraryWith } from '@/library/testing'
-import { categoryChoiceError, NEW_CATEGORY, resolveCategoryChoice, UNCATEGORIZED } from './categoryChoice'
+import { NEW_CATEGORY, resolveCategoryChoice, UNCATEGORIZED } from './categoryChoice'
 
 describe('category choices', () => {
   it('passes an existing category through, and uncategorized as null', () => {
@@ -20,9 +20,9 @@ describe('category choices', () => {
     expect(library.categories).toHaveLength(2)
   })
 
-  it('needs a name for a new category', () => {
-    expect(categoryChoiceError(NEW_CATEGORY, '  ')).toBe('Name the new category')
-    expect(categoryChoiceError(NEW_CATEGORY, 'Clothes')).toBeNull()
-    expect(categoryChoiceError(UNCATEGORIZED, '')).toBeNull()
+  it('makes no category without a name', () => {
+    const library = libraryWith()
+    expect(resolveCategoryChoice(library, NEW_CATEGORY, '  ')).toBeNull()
+    expect(library.categories).toHaveLength(1)
   })
 })

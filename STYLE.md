@@ -31,8 +31,14 @@ Building blocks:
 - `AppDialog` (Reka UI): a bottom sheet on phones, centered above; actions in its
   `footer` slot. Ask before destructive steps with `confirm()` from
   `src/components/confirm.ts`, never `window.confirm`.
-- The `field` utility styles inputs, selects and textareas; checkboxes and radios
-  take the accent color on their own.
+- The `field` utility styles inputs and textareas; checkboxes and radios take the
+  accent color on their own.
+- `AppSelect` (`components/select/`, Reka UI's combobox) for every dropdown, never a
+  native `<select>` or `<datalist>`. Typing searches straight away. Each use says
+  how loosely text matches and what's offered first (`config`: `match`, `recent`,
+  `limit`; options can carry a `group`, `hint`, `keywords` and `weight`), and can
+  offer to create what's typed (`createLabel`). `mode="text"` makes a text field
+  with suggestions instead. `size="sm"` is the compact one for list rows.
 - `ActionMenu` (Reka UI): a ⋮ menu of actions, the destructive ones last.
 - `v-sortable` (`components/sortable.ts`, SortableJS) and `DragHandle`: rows dragged
   by a grip, within a list or between lists sharing a group; with

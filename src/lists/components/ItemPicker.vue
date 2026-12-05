@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { Plus, Search } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
+import AppSelect from '@/components/select/AppSelect.vue'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
 import { groupByCategory, matchesSearch } from '@/library/grouping'
 import { addEntry, bagName, removeEntry, type AnyList } from '@/library/lists'
@@ -15,6 +16,10 @@ const props = defineProps<{ list: AnyList }>()
 
 const search = ref('')
 const bagId = ref<string>('')
+const bagOptions = computed(() => [
+  { value: '', label: 'No bag' },
+  ...props.list.bags.map((bag) => ({ value: bag.id, label: bagName(library, bag) })),
+])
 watch(open, (isOpen) => {
   if (isOpen) search.value = ''
 })
@@ -54,13 +59,17 @@ function created(itemId: string) {
         <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
         <input v-model="search" type="search" class="field pl-8" placeholder="Search your inventory" aria-label="Search your inventory" />
       </label>
-      <label v-if="list.bags.length > 0" class="flex items-center gap-2 text-muted">
-        Put new items in
-        <select v-model="bagId" class="rounded border bg-raised px-1.5 py-1 text-xs text-ink">
-          <option value="">No bag</option>
-          <option v-for="bag in list.bags" :key="bag.id" :value="bag.id">{{ bagName(library, bag) }}</option>
-        </select>
-      </label>
+      <div v-if="list.bags.length > 0" class="flex items-center gap-2 text-muted">
+        <span aria-hidden="true">Put new items in</span>
+        <AppSelect
+          v-model="bagId"
+          class="w-36"
+          size="sm"
+          :options="bagOptions"
+          :config="{ match: 'substring' }"
+          label="Put new items in"
+        />
+      </div>
     </div>
 
     <div class="mt-3 space-y-4">

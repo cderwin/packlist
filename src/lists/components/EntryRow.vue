@@ -4,6 +4,7 @@ import { ArrowLeftRight, Pencil, Trash2 } from '@lucide/vue'
 import ActionMenu from '@/components/ActionMenu.vue'
 import DragHandle from '@/components/DragHandle.vue'
 import QuantityStepper from '@/components/QuantityStepper.vue'
+import AppSelect from '@/components/select/AppSelect.vue'
 import type { Item, TemplateEntry } from '@/library/schema'
 import { formatGrams } from '@/settings/weightUnit'
 
@@ -25,6 +26,7 @@ const emit = defineEmits<{
   remove: []
 }>()
 
+const bagOptions = computed(() => [{ value: '', label: 'No bag' }, ...props.bags.map((bag) => ({ value: bag.id, label: bag.name }))])
 const weight = computed(() => (props.item.weightG === null ? null : props.item.weightG * props.entry.quantity))
 const actions = [
   { label: 'Swap for…', icon: ArrowLeftRight, select: () => emit('swap') },
@@ -44,16 +46,16 @@ const actions = [
       <div v-if="detail || item.notes" class="truncate text-xs text-muted">{{ detail ?? item.notes }}</div>
     </div>
     <div class="ml-auto flex items-center gap-2">
-      <select
+      <AppSelect
         v-if="bags.length > 0"
-        class="max-w-32 rounded border bg-raised px-1.5 py-1 text-xs"
-        :value="entry.bagId ?? ''"
-        :aria-label="`Bag for ${item.name}`"
-        @change="emit('bag', ($event.target as HTMLSelectElement).value || null)"
-      >
-        <option value="">No bag</option>
-        <option v-for="bag in bags" :key="bag.id" :value="bag.id">{{ bag.name }}</option>
-      </select>
+        class="w-32"
+        size="sm"
+        :model-value="entry.bagId ?? ''"
+        :options="bagOptions"
+        :config="{ match: 'substring' }"
+        :label="`Bag for ${item.name}`"
+        @update:model-value="emit('bag', $event || null)"
+      />
       <QuantityStepper
         :model-value="entry.quantity"
         :label="`Quantity of ${item.name}`"

@@ -1,40 +1,37 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef, watch } from 'vue'
+import { computed } from 'vue'
+import AppSelect from '@/components/select/AppSelect.vue'
 import { library } from '@/library/store'
 import { NEW_CATEGORY, UNCATEGORIZED } from '../categoryChoice'
 
 /**
- * Choosing a category, or making one: "New category…" at the bottom of the list shows a field for its name. Two
- * controls without a wrapper, so the parent lays them out. Resolve the choice with resolveCategoryChoice.
+ * Choosing a category, or making one: typing a name that isn't a category offers to create it. The choice holds the
+ * new name until it's used (resolveCategoryChoice), so cancelling leaves no category behind.
  */
-// Two root elements: a class given to the picker goes on both controls.
-defineOptions({ inheritAttrs: false })
 const choice = defineModel<string>({ required: true })
 const newName = defineModel<string>('newName', { required: true })
-defineProps<{ label: string }>()
+withDefaults(defineProps<{ label: string; size?: 'sm' | 'md' }>(), { size: 'md' })
 
-const nameInput = useTemplateRef<HTMLInputElement>('name')
-watch(choice, async (value) => {
-  if (value !== NEW_CATEGORY) return
-  await nextTick()
-  nameInput.value?.focus()
-})
+const options = computed(() => [
+  { value: UNCATEGORIZED, label: 'Uncategorized' },
+  ...library.categories.map((category) => ({ value: category.id, label: category.name })),
+  ...(choice.value === NEW_CATEGORY ? [{ value: NEW_CATEGORY, label: newName.value, hint: 'new' }] : []),
+])
+
+function create(name: string) {
+  newName.value = name
+  choice.value = NEW_CATEGORY
+}
 </script>
 
 <template>
-  <select v-model="choice" class="field" :class="$attrs.class" :aria-label="label">
-    <option :value="UNCATEGORIZED">Uncategorized</option>
-    <option v-for="category in library.categories" :key="category.id" :value="category.id">{{ category.name }}</option>
-    <option :value="NEW_CATEGORY">New category…</option>
-  </select>
-  <input
-    v-if="choice === NEW_CATEGORY"
-    ref="name"
-    v-model="newName"
-    class="field"
-    :class="$attrs.class"
-    autocomplete="off"
-    placeholder="New category name"
-    aria-label="New category name"
+  <AppSelect
+    v-model="choice"
+    :options="options"
+    :label="label"
+    :size="size"
+    :config="{ match: 'fuzzy', recent: 'category' }"
+    :create-label="(name) => `Create “${name}”`"
+    @create="create"
   />
 </template>

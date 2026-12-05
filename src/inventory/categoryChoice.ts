@@ -9,14 +9,11 @@ import type { Library } from '@/library/schema'
 export const NEW_CATEGORY = '__new__'
 export const UNCATEGORIZED = ''
 
-/** Why a choice can't be used yet, for people; null when it can. */
-export function categoryChoiceError(choice: string, newName: string): string | null {
-  return choice === NEW_CATEGORY && newName.trim() === '' ? 'Name the new category' : null
-}
-
 /** A choice as a category id, adding the new category (or reusing one already named that). */
 export function resolveCategoryChoice(library: Library, choice: string, newName: string): string | null {
   if (choice === UNCATEGORIZED) return null
   if (choice !== NEW_CATEGORY) return choice
+  // A nameless category would make the library unreadable; there's nothing to make.
+  if (newName.trim() === '') return null
   return (findCategoryByName(library, newName) ?? addCategory(library, newName)).id
 }

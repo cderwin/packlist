@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { Plus, Trash2 } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
+import AppSelect from '@/components/select/AppSelect.vue'
 import { addBag, bagName, removeBag, renameBag, type AnyList } from '@/library/lists'
 import type { ListBag } from '@/library/schema'
 import { library } from '@/library/store'
@@ -22,6 +23,9 @@ const inventoryBags = computed(() =>
 const count = (bag: ListBag) => props.list.entries.filter((entry) => entry.bagId === bag.id).length
 
 const catalogChoice = ref('')
+const catalogOptions = computed(() =>
+  inventoryBags.value.map((item) => ({ value: item.id, label: item.name, hint: formatGrams(item.weightG) })),
+)
 const adhocName = ref('')
 
 function addCatalog() {
@@ -66,12 +70,14 @@ function rename(bag: ListBag, event: Event) {
 
     <div class="mt-5 space-y-3 border-t pt-4">
       <form v-if="inventoryBags.length > 0" class="flex gap-2" @submit.prevent="addCatalog">
-        <select v-model="catalogChoice" class="field flex-1" aria-label="One of your bags">
-          <option value="" disabled>One of your bags…</option>
-          <option v-for="item in inventoryBags" :key="item.id" :value="item.id">
-            {{ item.name }} ({{ formatGrams(item.weightG) }})
-          </option>
-        </select>
+        <AppSelect
+          v-model="catalogChoice"
+          class="flex-1"
+          :options="catalogOptions"
+          :config="{ match: 'fuzzy' }"
+          placeholder="One of your bags…"
+          label="One of your bags"
+        />
         <AppButton type="submit" :icon="Plus" :disabled="!catalogChoice">Add</AppButton>
       </form>
       <form class="flex gap-2" @submit.prevent="addAdhoc">
