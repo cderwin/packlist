@@ -2,13 +2,14 @@
 import { computed } from 'vue'
 import { ArrowLeftRight, Pencil, Trash2 } from '@lucide/vue'
 import ActionMenu from '@/components/ActionMenu.vue'
+import AppButton from '@/components/AppButton.vue'
 import DragHandle from '@/components/DragHandle.vue'
 import QuantityStepper from '@/components/QuantityStepper.vue'
 import AppSelect from '@/components/select/AppSelect.vue'
 import type { Item, TemplateEntry } from '@/library/schema'
 import { formatGrams } from '@/settings/weightUnit'
 
-/** An entry on a list being edited: quantity, bag, and actions (swap, edit the item, remove). */
+/** An entry on a list being edited: quantity, bag, removing it, and actions (swap, edit the item). */
 const props = defineProps<{
   entry: TemplateEntry
   item: Item
@@ -31,7 +32,6 @@ const weight = computed(() => (props.item.weightG === null ? null : props.item.w
 const actions = [
   { label: 'Swap for…', icon: ArrowLeftRight, select: () => emit('swap') },
   { label: 'Edit item', icon: Pencil, select: () => emit('edit') },
-  { label: 'Remove', icon: Trash2, danger: true, select: () => emit('remove') },
 ]
 </script>
 
@@ -62,6 +62,8 @@ const actions = [
         @update:model-value="emit('quantity', $event)"
       />
       <span class="w-16 text-right text-muted tabular-nums">{{ formatGrams(weight) }}</span>
+      <!-- Off this list only: the item stays in the inventory. -->
+      <AppButton variant="ghost" size="sm" :icon="Trash2" :label="`Remove ${item.name} from the list`" @click="emit('remove')" />
       <ActionMenu :actions="actions" :label="`Actions for ${item.name}`" />
     </div>
   </li>

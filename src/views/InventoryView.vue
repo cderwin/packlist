@@ -9,6 +9,7 @@ import { vSortable } from '@/components/sortable'
 import CategoriesDialog from '@/inventory/components/CategoriesDialog.vue'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
 import ItemRow from '@/inventory/components/ItemRow.vue'
+import { confirmRemoveItem } from '@/inventory/removeItem'
 import { groupByCategory, matchesSearch } from '@/library/grouping'
 import { dropCategory, dropItem } from '@/library/items'
 import type { Placement } from '@/library/order'
@@ -119,7 +120,7 @@ function add(categoryId: string | null = null, isBag = false) {
           v-sortable="{ group: bagDrag, key: 'bags', ids: bags.map((bag) => bag.id), onDrop: dropBag }"
           class="divide-y overflow-hidden rounded-lg border bg-surface"
         >
-          <ItemRow v-for="item in bags" :key="item.id" :item="item" @open="edit(item)" />
+          <ItemRow v-for="item in bags" :key="item.id" :item="item" @open="edit(item)" @remove="confirmRemoveItem(library, item.id)" />
         </ul>
       </section>
 
@@ -148,7 +149,7 @@ function add(categoryId: string | null = null, isBag = false) {
           }"
           class="divide-y overflow-hidden rounded-lg border bg-surface"
         >
-          <ItemRow v-for="item in group.members" :key="item.id" :item="item" @open="edit(item)" />
+          <ItemRow v-for="item in group.members" :key="item.id" :item="item" @open="edit(item)" @remove="confirmRemoveItem(library, item.id)" />
         </ul>
       </section>
     </div>
