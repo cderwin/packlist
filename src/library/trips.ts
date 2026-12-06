@@ -1,3 +1,4 @@
+import { newId } from './ids'
 import { copyList, createTemplate } from './lists'
 import type { Item, Library, Template, Trip, TripEntry } from './schema'
 
@@ -46,6 +47,29 @@ export function updateTrip(library: Library, id: string, changes: Partial<TripDe
 
 export function deleteTrip(library: Library, id: string): void {
   library.trips = library.trips.filter((t) => t.id !== id)
+}
+
+/**
+ * A new trip with another trip's list (say, the same trip next year): its items, quantities and bags, and the
+ * templates it was started from, with nothing packed. Name, dates and notes are the new trip's own.
+ */
+export function copyTrip(library: Library, tripId: string, details: TripDetails, now: Date = new Date()): Trip | undefined {
+  const source = library.trips.find((t) => t.id === tripId)
+  if (!source) return undefined
+  const { bags, entries } = copyList(source)
+  const trip: Trip = {
+    id: newId(),
+    name: details.name.trim(),
+    startDate: details.startDate,
+    endDate: details.endDate,
+    notes: details.notes.trim(),
+    templateIds: [...source.templateIds],
+    bags,
+    entries: entries.map((entry) => ({ ...entry, packed: false })),
+    createdAt: now.toISOString(),
+  }
+  library.trips.push(trip)
+  return trip
 }
 
 /** A new template from a trip's list (say, after a trip that went well), without its packed marks. */

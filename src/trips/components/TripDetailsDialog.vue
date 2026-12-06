@@ -6,7 +6,10 @@ import type { TripDetails } from '@/library/trips'
 
 /** A trip's name, dates and notes. */
 const open = defineModel<boolean>('open', { required: true })
-const props = defineProps<{ initial: TripDetails }>()
+const props = withDefaults(defineProps<{ initial: TripDetails; title?: string; submitLabel?: string }>(), {
+  title: 'Trip details',
+  submitLabel: 'Save',
+})
 const emit = defineEmits<{ submit: [details: TripDetails] }>()
 
 const form = reactive({ name: '', startDate: '', endDate: '', notes: '' })
@@ -37,7 +40,7 @@ function submit() {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" title="Trip details">
+  <AppDialog v-model:open="open" :title="title">
     <form id="trip-details" class="space-y-4" novalidate @submit.prevent="submit">
       <label class="block space-y-1">
         <span class="font-medium">Name</span>
@@ -62,7 +65,7 @@ function submit() {
     </form>
     <template #footer>
       <AppButton @click="open = false">Cancel</AppButton>
-      <AppButton variant="primary" type="submit" form="trip-details">Save</AppButton>
+      <AppButton variant="primary" type="submit" form="trip-details">{{ submitLabel }}</AppButton>
     </template>
   </AppDialog>
 </template>

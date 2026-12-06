@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { BatteryCharging, ClipboardList, Pencil, Trash2 } from '@lucide/vue'
+import { BatteryCharging, ClipboardList, Copy, Pencil, Trash2 } from '@lucide/vue'
 import ActionMenu from '@/components/ActionMenu.vue'
 import AppButton from '@/components/AppButton.vue'
 import { confirm } from '@/components/confirm'
 import PageHeader from '@/components/PageHeader.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { library } from '@/library/store'
-import { deleteTrip, formatTripDates, templateFromTrip, updateTrip } from '@/library/trips'
+import { copyTrip, deleteTrip, formatTripDates, templateFromTrip, updateTrip, type TripDetails } from '@/library/trips'
 import ListEditor from '@/lists/components/ListEditor.vue'
 import TotalsPanel from '@/lists/components/TotalsPanel.vue'
 import TemplateDetailsDialog from '@/templates/components/TemplateDetailsDialog.vue'
@@ -28,7 +28,13 @@ const sources = computed(() =>
 )
 
 // Packing is what a trip page is for, unless there's nothing to pack yet.
-const mode = ref<'pack' | 'edit'>(trip.value && trip.value.entries.length > 0 ? 'pack' : 'edit')
+const initialMode = () => (trip.value && trip.value.entries.length > 0 ? 'pack' : 'edit')
+const mode = ref<'pack' | 'edit'>(initialMode())
+// Going to another trip (a copy just made) reuses this page, so it starts over.
+watch(
+  () => props.id,
+  () => (mode.value = initialMode()),
+)
 const MODES = [
   { value: 'pack' as const, label: 'Pack' },
   { value: 'edit' as const, label: 'Edit list' },
@@ -37,6 +43,12 @@ const MODES = [
 const editing = ref(false)
 const chargeableOpen = ref(false)
 const savingTemplate = ref(false)
+const copying = ref(false)
+
+function copyToNewTrip(details: TripDetails) {
+  const copy = copyTrip(library, props.id, details)
+  if (copy) void router.push({ name: 'trip', params: { id: copy.id } })
+}
 
 function saveAsTemplate(details: { name: string; description: string }) {
   const template = templateFromTrip(library, props.id, details.name)
@@ -59,6 +71,7 @@ async function remove() {
 
 const actions = [
   { label: 'Edit details', icon: Pencil, select: () => (editing.value = true) },
+  { label: 'Copy to new trip', icon: Copy, select: () => (copying.value = true) },
   { label: 'Save as template', icon: ClipboardList, select: () => (savingTemplate.value = true) },
   { label: 'Delete', icon: Trash2, danger: true, select: () => void remove() },
 ]
@@ -77,7 +90,7 @@ const actions = [
       </template>
     </PageHeader>
     <p v-if="trip.notes" class="-mt-3 mb-6 whitespace-pre-line text-muted">{{ trip.notes }}</p>
-    <div class="grid items-start gap-6 lg:grid-cols-[1fr_16rem]">
+    <div :key="trip.id" class="grid items-start gap-6 lg:grid-cols-[1fr_16rem]">
       <PackList v-if="mode === 'pack'" :trip="trip" />
       <ListEditor v-else :list="trip" />
       <div class="space-y-3 lg:sticky lg:top-18">
@@ -98,6 +111,13 @@ const actions = [
       v-model:open="editing"
       :initial="{ name: trip.name, startDate: trip.startDate, endDate: trip.endDate, notes: trip.notes }"
       @submit="updateTrip(library, trip.id, $event)"
+    />
+    <TripDetailsDialog
+      v-model:open="copying"
+      title="Copy to new trip"
+      submit-label="Create trip"
+      :initial="{ name: '', startDate: null, endDate: null, notes: '' }"
+      @submit="copyToNewTrip"
     />
     <TemplateDetailsDialog
       v-model:open="savingTemplate"
