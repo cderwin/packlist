@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, reactive, ref, useId, useTemplateRef } from 'vue'
-import { CircleCheck, Circle, Eye, EyeOff, RotateCcw } from '@lucide/vue'
+import { CircleCheck, Circle, Eye, EyeOff, RotateCcw, Trash2 } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import { confirm } from '@/components/confirm'
 import DragHandle from '@/components/DragHandle.vue'
@@ -9,7 +9,7 @@ import AppSelect from '@/components/select/AppSelect.vue'
 import { slide } from '@/components/slide'
 import { vSortable } from '@/components/sortable'
 import { groupByBag, groupByCategory } from '@/library/grouping'
-import { bagName, dropEntry, setEntryBag, type EntryGroup } from '@/library/lists'
+import { bagName, dropEntry, removeEntry, setEntryBag, type EntryGroup } from '@/library/lists'
 import { dropCategory } from '@/library/items'
 import type { Placement } from '@/library/order'
 import type { Trip, TripEntry } from '@/library/schema'
@@ -104,6 +104,14 @@ function chooseBag(itemId: string, value: string) {
     window.setTimeout(() => void slide(list.value, moveNow(itemId), itemId), MOVE_DELAY_MS),
   )
 }
+// Off the trip only: the item stays in the inventory. A bag change still waiting to happen goes with it.
+function remove(itemId: string) {
+  window.clearTimeout(moveTimers.get(itemId))
+  moveTimers.delete(itemId)
+  pendingBags.delete(itemId)
+  removeEntry(props.trip, itemId)
+}
+
 // Leaving mid-beat still makes the change.
 onBeforeUnmount(() => [...pendingBags.keys()].forEach((itemId) => moveNow(itemId)()))
 
@@ -168,8 +176,7 @@ async function reset() {
               type="button"
               role="checkbox"
               :aria-checked="entry.packed"
-              class="flex min-w-0 flex-1 items-center gap-3 py-3 pl-1 text-left select-none hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
-              :class="trip.bags.length > 0 ? 'pr-2' : 'pr-3'"
+              class="flex min-w-0 flex-1 items-center gap-3 py-3 pr-2 pl-1 text-left select-none hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
               @click="togglePacked(trip, entry.itemId)"
             >
               <CircleCheck v-if="entry.packed" class="size-5 flex-none text-good" aria-hidden="true" />
@@ -182,9 +189,10 @@ async function reset() {
                 {{ formatGrams(itemOf(entry)?.weightG == null ? null : itemOf(entry)!.weightG! * entry.quantity) }}
               </span>
             </button>
-            <!-- Outside the button: tapping the row packs it, tapping the chip picks its bag. -->
-            <div v-if="trip.bags.length > 0" class="flex flex-none items-center pr-3">
+            <!-- Outside the button: tapping the row packs it; the chip picks its bag, the trash takes it off the trip. -->
+            <div class="flex flex-none items-center gap-1 pr-1.5">
               <AppSelect
+                v-if="trip.bags.length > 0"
                 class="w-24 sm:w-28"
                 size="chip"
                 :model-value="bagShown(entry)"
@@ -192,6 +200,13 @@ async function reset() {
                 :config="{ match: 'substring' }"
                 :label="`Bag for ${itemOf(entry)?.name}`"
                 @update:model-value="chooseBag(entry.itemId, $event)"
+              />
+              <AppButton
+                variant="ghost"
+                size="sm"
+                :icon="Trash2"
+                :label="`Remove ${itemOf(entry)?.name} from the trip`"
+                @click="remove(entry.itemId)"
               />
             </div>
           </li>

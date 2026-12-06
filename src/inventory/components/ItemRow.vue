@@ -1,19 +1,31 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { Trash2 } from '@lucide/vue'
+import AppButton from '@/components/AppButton.vue'
 import DragHandle from '@/components/DragHandle.vue'
+import { itemUsage } from '@/library/items'
 import type { Item } from '@/library/schema'
+import { library } from '@/library/store'
 import { formatGrams } from '@/settings/weightUnit'
 
-/** An inventory item as a row of a list; selecting it opens it. */
-defineProps<{ item: Item }>()
-defineEmits<{ open: [] }>()
+/** An inventory item as a row of a list; selecting it opens it, and its trash button deletes (or archives) it. */
+const props = defineProps<{ item: Item }>()
+defineEmits<{ open: []; remove: [] }>()
+
+// An archived item lists still use has already gone as far as it can.
+const removable = computed(() => {
+  if (!props.item.archived) return true
+  const usage = itemUsage(library, props.item.id)
+  return usage.templates.length + usage.trips.length === 0
+})
 </script>
 
 <template>
-  <li class="flex" :data-drag-id="item.id">
+  <li class="flex items-center" :data-drag-id="item.id">
     <DragHandle class="pl-2" />
     <button
       type="button"
-      class="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-3 pl-1 text-left hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
+      class="flex min-w-0 flex-1 items-center gap-3 self-stretch py-2.5 pr-3 pl-1 text-left hover:bg-raised focus-visible:bg-raised focus-visible:outline-none"
       @click="$emit('open')"
     >
       <span class="min-w-0 flex-1">
@@ -28,5 +40,15 @@ defineEmits<{ open: [] }>()
       </span>
       <span class="text-muted tabular-nums">{{ formatGrams(item.weightG) }}</span>
     </button>
+    <div class="flex w-10 flex-none justify-center">
+      <AppButton
+        v-if="removable"
+        variant="ghost"
+        size="sm"
+        :icon="Trash2"
+        :label="`Delete ${item.name}`"
+        @click="$emit('remove')"
+      />
+    </div>
   </li>
 </template>

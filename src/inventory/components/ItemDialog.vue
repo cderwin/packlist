@@ -3,12 +3,12 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Archive, ArchiveRestore, Trash2 } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
-import { confirm } from '@/components/confirm'
-import { addItem, itemUsage, removeItem, updateItem } from '@/library/items'
+import { addItem, itemUsage, updateItem } from '@/library/items'
 import { library } from '@/library/store'
 import { parseWeight, weightInputValue } from '@/library/weights'
 import { weightUnit } from '@/settings/weightUnit'
 import { resolveCategoryChoice, UNCATEGORIZED } from '../categoryChoice'
+import { confirmRemoveItem, usageText as describeUsage } from '../removeItem'
 import CategoryPicker from './CategoryPicker.vue'
 
 /** Adding or editing an inventory item. */
@@ -68,15 +68,7 @@ const errors = computed(() => ({
 const valid = computed(() => Object.values(errors.value).every((error) => error === null))
 
 const usage = computed(() => (props.itemId ? itemUsage(library, props.itemId) : null))
-const usageText = computed(() => {
-  if (!usage.value) return null
-  const { templates, trips } = usage.value
-  const parts = [
-    templates.length ? `${templates.length} template${templates.length === 1 ? '' : 's'}` : null,
-    trips.length ? `${trips.length} trip${trips.length === 1 ? '' : 's'}` : null,
-  ].filter((part) => part !== null)
-  return parts.length ? `Used in ${parts.join(' and ')}.` : 'Not used in any list yet.'
-})
+const usageText = computed(() => (props.itemId ? describeUsage(library, props.itemId) : null))
 
 function save() {
   submitted.value = true
@@ -100,20 +92,7 @@ function save() {
 }
 
 async function remove() {
-  if (!item.value || !props.itemId) return
-  const inUse = (usage.value?.templates.length ?? 0) + (usage.value?.trips.length ?? 0) > 0
-  const confirmed = await confirm(
-    inUse
-      ? {
-          title: `Archive ${item.value.name}?`,
-          message: `${usageText.value} Archived items stay on those lists but are hidden from pickers and left out of new trips.`,
-          confirmLabel: 'Archive',
-        }
-      : { title: `Delete ${item.value.name}?`, message: 'It isn’t on any list.', confirmLabel: 'Delete' },
-  )
-  if (!confirmed) return
-  removeItem(library, props.itemId)
-  open.value = false
+  if (props.itemId && (await confirmRemoveItem(library, props.itemId))) open.value = false
 }
 
 function restore() {
