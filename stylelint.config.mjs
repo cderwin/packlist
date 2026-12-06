@@ -4,10 +4,7 @@ const NOT_THE_TOKEN_FONT = /^(?!var\(--pl-font\)$).*/
 
 export default {
   ignoreFiles: ['src/styles/tokens.css', 'dist/**'],
-  overrides: [
-    { files: ['**/*.vue', '**/*.html'], customSyntax: 'postcss-html' },
-    { files: ['**/*.scss'], customSyntax: 'postcss-scss' },
-  ],
+  overrides: [{ files: ['**/*.vue', '**/*.html'], customSyntax: 'postcss-html' }],
   rules: {
     'color-no-hex': true,
     'color-named': 'never',

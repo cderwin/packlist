@@ -1,11 +1,30 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import HomeView from '@/views/HomeView.vue'
 
 const routes: RouteRecordRaw[] = [
   {
+    // Trips are what's opened most (packing for the next one), so they're home.
     path: '/',
-    name: 'home',
-    component: HomeView,
+    redirect: { name: 'trips' },
+  },
+  {
+    path: '/trips',
+    name: 'trips',
+    component: () => import('@/views/TripsView.vue'),
+  },
+  {
+    path: '/templates',
+    name: 'templates',
+    component: () => import('@/views/TemplatesView.vue'),
+  },
+  {
+    path: '/inventory',
+    name: 'inventory',
+    component: () => import('@/views/InventoryView.vue'),
+  },
+  {
+    path: '/settings',
+    name: 'settings',
+    component: () => import('@/views/SettingsView.vue'),
   },
   {
     path: '/:pathMatch(.*)*',

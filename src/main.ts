@@ -3,10 +3,9 @@ import '@fontsource/geist/400.css'
 import '@fontsource/geist/500.css'
 import '@fontsource/geist/600.css'
 import '@fontsource/geist/700.css'
-// Tokens first: the Bootstrap theme and every component read them.
+// Tokens first: the Tailwind theme and every component read them.
 import './styles/tokens.css'
-import './styles/bootstrap-theme.scss'
-import 'bootstrap'
+import './styles/tailwind.css'
 import './assets/main.css'
 import App from './App.vue'
 import router from './router'
