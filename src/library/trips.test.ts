@@ -3,6 +3,7 @@ import { createTrip } from './lists'
 import { parseLibrary, serializeLibrary } from './storage'
 import { idOf, libraryWith } from './testing'
 import {
+  chargeableEntries,
   deleteTrip,
   formatTripDates,
   localToday,
@@ -98,5 +99,27 @@ describe('when trips are', () => {
 
   it('knows today’s local date', () => {
     expect(localToday(new Date(2026, 11, 4, 23, 30))).toBe('2026-12-04')
+  })
+})
+
+describe('chargeableEntries', () => {
+  it('lists the chargeable items going, in list order', () => {
+    const library = libraryWith(
+      { name: 'Phone', chargeable: true },
+      { name: 'Shovel' },
+      { name: 'Headlamp', chargeable: true },
+      { name: 'Radio', chargeable: true },
+    )
+    const trip = createTrip(library, { name: 'Baker' })
+    trip.entries.push(
+      { itemId: idOf(library, 'Headlamp'), quantity: 2, bagId: null, packed: true },
+      { itemId: idOf(library, 'Shovel'), quantity: 1, bagId: null, packed: false },
+      { itemId: idOf(library, 'Phone'), quantity: 1, bagId: null, packed: false },
+      { itemId: idOf(library, 'Radio'), quantity: 0, bagId: null, packed: false },
+    )
+    expect(chargeableEntries(library, trip).map(({ item, entry }) => [item.name, entry.quantity])).toEqual([
+      ['Headlamp', 2],
+      ['Phone', 1],
+    ])
   })
 })

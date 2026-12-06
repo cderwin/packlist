@@ -9,7 +9,7 @@ import * as v from 'valibot'
  */
 
 /** The stored document's version. Changing the schema means bumping it and adding a migration (./migrations). */
-export const LIBRARY_VERSION = 1
+export const LIBRARY_VERSION = 2
 
 const Id = v.pipe(v.string(), v.nonEmpty())
 const Name = v.pipe(v.string(), v.trim(), v.nonEmpty('Names can’t be empty'))
@@ -36,6 +36,8 @@ export const ItemSchema = v.object({
   worn: v.boolean(),
   /** Used up on the trip (food, fuel): left out of base weight. */
   consumable: v.boolean(),
+  /** Runs on a battery that needs charging before a trip (headlamp, phone, beacon). */
+  chargeable: v.boolean(),
   /** Retired gear: hidden from pickers and left out of new trips, but still shown in the lists that use it. */
   archived: v.boolean(),
 })

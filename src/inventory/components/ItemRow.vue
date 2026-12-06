@@ -21,6 +21,7 @@ defineEmits<{ open: [] }>()
           <span :class="item.archived && 'text-muted line-through'">{{ item.name }}</span>
           <span v-if="item.worn" class="rounded bg-raised px-1.5 py-0.5 text-xs text-muted">Worn</span>
           <span v-if="item.consumable" class="rounded bg-raised px-1.5 py-0.5 text-xs text-muted">Consumable</span>
+          <span v-if="item.chargeable" class="rounded bg-raised px-1.5 py-0.5 text-xs text-muted">Chargeable</span>
           <span v-if="item.archived" class="rounded bg-warning-bg px-1.5 py-0.5 text-xs text-warning-fg">Archived</span>
         </span>
         <span v-if="item.notes" class="block truncate text-xs text-muted">{{ item.notes }}</span>
