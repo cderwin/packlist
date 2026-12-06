@@ -4,6 +4,7 @@ import { parseLibrary, serializeLibrary } from './storage'
 import { idOf, libraryWith } from './testing'
 import {
   chargeableEntries,
+  copyTrip,
   deleteTrip,
   formatTripDates,
   localToday,
@@ -121,5 +122,30 @@ describe('chargeableEntries', () => {
       ['Headlamp', 2],
       ['Phone', 1],
     ])
+  })
+})
+
+describe('copyTrip', () => {
+  it('copies the list into a new trip, nothing packed, sharing no bags', () => {
+    const { library, trip } = setup()
+    trip.templateIds = ['tp']
+    setAllPacked(trip, true)
+    const details = { name: ' Baker again ', startDate: '2027-01-02', endDate: null, notes: '' }
+    const copy = copyTrip(library, trip.id, details, new Date('2026-12-06T00:00:00Z'))!
+    expect(library.trips).toHaveLength(2)
+    expect(copy).toMatchObject({ name: 'Baker again', startDate: '2027-01-02', templateIds: ['tp'] })
+    expect(copy.id).not.toBe(trip.id)
+    expect(copy.entries.map((e) => [e.itemId, e.quantity, e.packed])).toEqual(
+      trip.entries.map((e) => [e.itemId, e.quantity, false]),
+    )
+    expect(copy.bags).toEqual([{ kind: 'adhoc', id: expect.not.stringMatching(/^pack$/), name: 'Pack' }])
+    expect(copy.entries[0]!.bagId).toBe(copy.bags[0]!.id)
+    expect(trip.entries.every((e) => e.packed)).toBe(true)
+    expect(() => parseLibrary(serializeLibrary(library))).not.toThrow()
+  })
+
+  it('does nothing for an unknown trip', () => {
+    const { library } = setup()
+    expect(copyTrip(library, 'nope', { name: 'X', startDate: null, endDate: null, notes: '' })).toBeUndefined()
   })
 })
