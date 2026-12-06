@@ -24,6 +24,35 @@ Tailwind's own palette is turned off (`--color-*: initial`), so `bg-red-500`
 and friends don't exist. Tokens switch with the theme, so components need no
 `dark:` variants. Borders default to `--pl-line`.
 
+Building blocks:
+
+- `AppButton` (`primary` / `secondary` / `ghost` / `danger`, an optional Lucide
+  `icon`; icon-only buttons need `label`; `to` makes it a router link).
+- `AppDialog` (Reka UI): a bottom sheet on phones, centered above; actions in its
+  `footer` slot. Ask before destructive steps with `confirm()` from
+  `src/components/confirm.ts`, never `window.confirm`.
+- The `field` utility styles inputs and textareas; checkboxes and radios take the
+  accent color on their own.
+- `AppSelect` (`components/select/`, Reka UI's combobox) for every dropdown, never a
+  native `<select>` or `<datalist>`. Typing searches straight away. Each use says
+  how loosely text matches and what's offered first (`config`: `match`, `recent`,
+  `limit`; options can carry a `group`, `hint`, `keywords` and `weight`), and can
+  offer to create what's typed (`createLabel`). `mode="text"` makes a text field
+  with suggestions instead. `size="sm"` is the compact one for list rows;
+  `size="chip"` is a tag-like picker inside a row (its empty value drawn dashed, as
+  unset).
+- `slide()` (`components/slide.ts`): make a change that moves rows (by
+  `data-drag-id`) and animate them to their new places instead of jumping. It
+  respects reduced motion.
+- `ActionMenu` (Reka UI): a ⋮ menu of actions, the destructive ones last.
+- `v-sortable` (`components/sortable.ts`, SortableJS) and `DragHandle`: rows dragged
+  by a grip, within a list or between lists sharing a group; with
+  `handle: 'section'` (and `<DragHandle drags="section">`), whole sections of a page,
+  like category groups. Draggables carry `data-drag-id`; the directive reports drops (`onDrop`) and leaves the page to be
+  redrawn from the library. Give anything draggable another way to move it too
+  (a bag or category field), since dragging needs a pointer.
+- `SegmentedControl`, `QuantityStepper`, `PageHeader`, `EmptyState`.
+
 Need a new color? Add a token to `tokens.css`, for both themes, and list it here
 first.
 
@@ -37,7 +66,10 @@ first.
 
 [Lucide](https://lucide.dev) via `@lucide/vue`. The favicon (`public/favicon.svg`)
 is a placeholder; it can't read CSS variables, so it holds approximate token
-colors as hex.
+colors as hex. It's also the source of the app icons: the build renders the
+PNGs (192, 512, maskable, Apple touch) and `favicon.ico` from it
+(`vite-plugin-pwa`'s `pwaAssets` in `vite.config.ts`, padded in the tile's
+color). Keep it valid XML: no `--` inside comments.
 
 ## Typography
 

@@ -12,14 +12,38 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/TripsView.vue'),
   },
   {
+    // ?template=<id> (repeatable) preselects templates to start from.
+    path: '/trips/new',
+    name: 'trip-new',
+    component: () => import('@/views/NewTripView.vue'),
+  },
+  {
+    path: '/trips/:id',
+    name: 'trip',
+    component: () => import('@/views/TripView.vue'),
+    props: true,
+  },
+  {
     path: '/templates',
     name: 'templates',
     component: () => import('@/views/TemplatesView.vue'),
   },
   {
+    path: '/templates/:id',
+    name: 'template',
+    component: () => import('@/views/TemplateView.vue'),
+    props: true,
+  },
+  {
     path: '/inventory',
     name: 'inventory',
     component: () => import('@/views/InventoryView.vue'),
+  },
+  {
+    // Not in the navigation: reached from the inventory, templates, trips and settings.
+    path: '/import',
+    name: 'import',
+    component: () => import('@/views/ImportView.vue'),
   },
   {
     path: '/settings',

@@ -4,7 +4,7 @@ import type { LucideIcon } from '@lucide/vue'
 defineProps<{
   icon: LucideIcon
   title: string
-  description?: string
+  description?: string | undefined
 }>()
 </script>
 

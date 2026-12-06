@@ -42,8 +42,24 @@
   body {
     @apply bg-page text-sm text-ink antialiased;
   }
+
+  /* Checkboxes and radios in the accent color. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply size-4 accent-accent;
+  }
+}
+
+/* Text inputs, selects and textareas. */
+@utility field {
+  @apply w-full rounded-md border bg-raised px-3 py-1.5 text-ink placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/40 focus:outline-none;
 }
 
 @utility eyebrow {
   @apply text-[11px] font-medium tracking-[0.06em] text-muted uppercase;
+}
+
+/* The placeholder a row leaves while it's dragged (components/sortable.ts). */
+@utility drag-ghost {
+  @apply bg-raised opacity-50;
 }

@@ -5,8 +5,8 @@ default:
 
 # --- everything (what CI runs)
 
-# Typecheck and style lint (there are no unit tests yet)
-test: web-typecheck web-lint
+# Unit tests
+test: web-test
 
 # All static checks
 check: web-typecheck web-lint
@@ -21,6 +21,11 @@ web-install:
 [group('webapp')]
 web-dev:
     npm run dev
+
+# Vitest, once (`just web-test --watch` to keep running; args pass through)
+[group('webapp')]
+web-test *args:
+    npx vitest run {{ args }}
 
 [group('webapp')]
 web-typecheck:
