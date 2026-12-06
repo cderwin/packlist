@@ -1,5 +1,5 @@
 import { copyList, createTemplate } from './lists'
-import type { Library, Template, Trip } from './schema'
+import type { Item, Library, Template, Trip, TripEntry } from './schema'
 
 /** Trips: packing them, their details, and when they are. */
 
@@ -17,6 +17,15 @@ export function setAllPacked(trip: Trip, packed: boolean): void {
 export function packingProgress(trip: Trip): { packed: number; total: number } {
   const going = trip.entries.filter((entry) => entry.quantity > 0)
   return { packed: going.filter((entry) => entry.packed).length, total: going.length }
+}
+
+/** What on a trip needs charging before it: the chargeable items going (quantity above zero), in list order. */
+export function chargeableEntries(library: Pick<Library, 'items'>, trip: Trip): { entry: TripEntry; item: Item }[] {
+  const items = new Map(library.items.map((item) => [item.id, item]))
+  return trip.entries.flatMap((entry) => {
+    const item = items.get(entry.itemId)
+    return item?.chargeable && entry.quantity > 0 ? [{ entry, item }] : []
+  })
 }
 
 export interface TripDetails {

@@ -56,6 +56,7 @@ export function addItem(library: Library, input: ItemInput): Item {
     isBag: input.isBag ?? false,
     worn: input.worn ?? false,
     consumable: input.consumable ?? false,
+    chargeable: input.chargeable ?? false,
     archived: false,
   }
   library.items.push(item)

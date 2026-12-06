@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ClipboardList, Pencil, Trash2 } from '@lucide/vue'
+import { BatteryCharging, ClipboardList, Pencil, Trash2 } from '@lucide/vue'
 import ActionMenu from '@/components/ActionMenu.vue'
 import AppButton from '@/components/AppButton.vue'
 import { confirm } from '@/components/confirm'
@@ -12,6 +12,7 @@ import { deleteTrip, formatTripDates, templateFromTrip, updateTrip } from '@/lib
 import ListEditor from '@/lists/components/ListEditor.vue'
 import TotalsPanel from '@/lists/components/TotalsPanel.vue'
 import TemplateDetailsDialog from '@/templates/components/TemplateDetailsDialog.vue'
+import ChargeableDialog from '@/trips/components/ChargeableDialog.vue'
 import PackList from '@/trips/components/PackList.vue'
 import TripDetailsDialog from '@/trips/components/TripDetailsDialog.vue'
 
@@ -34,6 +35,7 @@ const MODES = [
 ]
 
 const editing = ref(false)
+const chargeableOpen = ref(false)
 const savingTemplate = ref(false)
 
 function saveAsTemplate(details: { name: string; description: string }) {
@@ -66,6 +68,9 @@ const actions = [
   <template v-if="trip">
     <PageHeader :title="trip.name" :description="dates ?? undefined">
       <template #actions>
+        <!-- Just the icon on phones, where the header is short of room. -->
+        <AppButton class="max-sm:hidden" :icon="BatteryCharging" @click="chargeableOpen = true">Chargeable items</AppButton>
+        <AppButton class="sm:hidden" :icon="BatteryCharging" label="Chargeable items" @click="chargeableOpen = true" />
         <SegmentedControl v-model="mode" :options="MODES" labelledby="trip-mode" />
         <span id="trip-mode" class="sr-only">Mode</span>
         <ActionMenu :actions="actions" :label="`Actions for ${trip.name}`" />
@@ -88,6 +93,7 @@ const actions = [
         </p>
       </div>
     </div>
+    <ChargeableDialog v-model:open="chargeableOpen" :trip="trip" />
     <TripDetailsDialog
       v-model:open="editing"
       :initial="{ name: trip.name, startDate: trip.startDate, endDate: trip.endDate, notes: trip.notes }"

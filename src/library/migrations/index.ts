@@ -1,4 +1,5 @@
 import { LIBRARY_VERSION } from '../schema'
+import { v1 } from './v1'
 
 /**
  * Migrations of the stored library document. `migrations[n]` upgrades a version-n document to version n + 1; loading
@@ -12,7 +13,7 @@ export type StoredDocument = { version: number } & Record<string, unknown>
 
 export type Migration = (document: StoredDocument) => StoredDocument
 
-export const migrations: Readonly<Record<number, Migration>> = {}
+export const migrations: Readonly<Record<number, Migration>> = { 1: v1 }
 
 export class MigrationError extends Error {}
 

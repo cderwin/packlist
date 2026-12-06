@@ -33,7 +33,7 @@ describe('removeCategory', () => {
     const gloves = addCategory(library, 'Gloves')
     library.items.push({
       id: 'i1', name: 'Skimo gloves', categoryId: gloves.id, weightG: 90, notes: '',
-      isBag: false, worn: false, consumable: false, archived: false,
+      isBag: false, worn: false, consumable: false, chargeable: false, archived: false,
     })
     removeCategory(library, gloves.id)
     expect(library.categories.map((c) => c.name)).toEqual(['Gear'])

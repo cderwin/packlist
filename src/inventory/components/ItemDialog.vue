@@ -39,6 +39,7 @@ const form = reactive({
   isBag: false,
   worn: false,
   consumable: false,
+  chargeable: false,
 })
 const submitted = ref(false)
 
@@ -55,6 +56,7 @@ watch(open, (isOpen) => {
     isBag: current?.isBag ?? props.isBag ?? false,
     worn: current?.worn ?? false,
     consumable: current?.consumable ?? false,
+    chargeable: current?.chargeable ?? false,
   })
 })
 
@@ -88,6 +90,7 @@ function save() {
     isBag: form.isBag,
     worn: form.worn,
     consumable: form.consumable,
+    chargeable: form.chargeable,
   }
   let id = props.itemId
   if (id) updateItem(library, id, fields)
@@ -157,6 +160,10 @@ function restore() {
         <label class="flex items-start gap-2">
           <input v-model="form.consumable" type="checkbox" class="mt-0.5" />
           <span><span class="font-medium">Consumable</span> <span class="text-muted">— food, fuel; left out of base weight</span></span>
+        </label>
+        <label class="flex items-start gap-2">
+          <input v-model="form.chargeable" type="checkbox" class="mt-0.5" />
+          <span><span class="font-medium">Chargeable</span> <span class="text-muted">— needs charging before a trip</span></span>
         </label>
       </fieldset>
       <p v-if="usageText" class="text-muted">{{ usageText }}</p>
