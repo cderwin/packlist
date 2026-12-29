@@ -8,7 +8,7 @@ import type { Item } from '@/library/schema'
 import { library } from '@/library/store'
 import { formatGrams } from '@/settings/weightUnit'
 
-/** Swapping an item on a list for another: those in the same category first, then the rest of the inventory. */
+/** Swapping an item on a list for another: those in the same inventory category first, then the rest of the inventory. */
 const open = defineModel<boolean>('open', { required: true })
 const props = defineProps<{ list: AnyList; itemId: string | null }>()
 
@@ -44,7 +44,7 @@ function choose(item: Item) {
   <AppDialog
     v-model:open="open"
     :title="`Swap ${from?.name ?? 'item'}`"
-    description="Its quantity and bag carry over to what you choose."
+    description="Its quantity, category and bag carry over to what you choose."
     wide
   >
     <label class="relative mb-3 block">
@@ -53,7 +53,7 @@ function choose(item: Item) {
     </label>
     <div class="space-y-4">
       <section v-for="section in [
-        { title: 'Same category', items: sameCategory },
+        { title: 'Same inventory category', items: sameCategory },
         { title: 'Everything else', items: others },
       ].filter((s) => s.items.length > 0)" :key="section.title">
         <h3 class="eyebrow mb-1">{{ section.title }}</h3>

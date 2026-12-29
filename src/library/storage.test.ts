@@ -8,7 +8,7 @@ function sampleLibrary() {
   const library = libraryWith({ name: 'Beacon', weightG: 230 }, { name: 'Pack', isBag: true, weightG: 900 })
   const template = createTemplate(library, { name: 'Ski day' })
   template.bags.push({ kind: 'catalog', id: 'b1', itemId: idOf(library, 'Pack') })
-  template.entries.push({ itemId: idOf(library, 'Beacon'), quantity: 1, bagId: 'b1' })
+  template.entries.push({ itemId: idOf(library, 'Beacon'), quantity: 1, categoryId: null, bagId: 'b1' })
   return library
 }
 
@@ -30,7 +30,7 @@ describe('parseLibrary', () => {
 
   it('rejects references to things that don’t exist', () => {
     const library = sampleLibrary()
-    library.templates[0]!.entries.push({ itemId: 'gone', quantity: 1, bagId: 'nope' })
+    library.templates[0]!.entries.push({ itemId: 'gone', quantity: 1, categoryId: null, bagId: 'nope' })
     library.templates[0]!.bags.push({ kind: 'catalog', id: 'b2', itemId: idOf(library, 'Beacon') })
     const message = (() => {
       try {
@@ -43,6 +43,14 @@ describe('parseLibrary', () => {
     expect(message).toMatch(/lists an unknown item/)
     expect(message).toMatch(/has an unknown bag/)
     expect(message).toMatch(/isn’t a bag/)
+  })
+})
+
+describe('a list’s categories', () => {
+  it('have to be its own, not the inventory’s', () => {
+    const library = sampleLibrary()
+    library.templates[0]!.entries[0]!.categoryId = library.categories[0]!.id
+    expect(() => parseLibrary(serializeLibrary(library))).toThrow(/“Ski day” has an unknown category/)
   })
 })
 

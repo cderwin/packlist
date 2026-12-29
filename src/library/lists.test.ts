@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addCategory } from './categories'
+import { addCategory, dropCategory, removeCategory, renameCategory } from './categories'
 import { updateItem } from './items'
 import {
   addBag,
@@ -15,9 +15,11 @@ import {
   removeBag,
   renameBag,
   setEntryBag,
+  setEntryCategory,
   setQuantity,
   swapItem,
   updateTemplate,
+  type AnyList,
 } from './lists'
 import { parseLibrary, serializeLibrary } from './storage'
 import { idOf, libraryWith } from './testing'
@@ -33,14 +35,14 @@ function setup() {
   const ski = createTemplate(library, { name: 'Ski day' })
   ski.bags.push({ kind: 'catalog', id: 'ski-pack', itemId: pack }, { kind: 'adhoc', id: 'ski-boot', name: 'Boot bag' })
   ski.entries.push(
-    { itemId: idOf(library, 'Beacon'), quantity: 1, bagId: 'ski-boot' },
-    { itemId: idOf(library, 'Ski socks'), quantity: 1, bagId: null },
+    { itemId: idOf(library, 'Beacon'), quantity: 1, categoryId: null, bagId: 'ski-boot' },
+    { itemId: idOf(library, 'Ski socks'), quantity: 1, categoryId: null, bagId: null },
   )
   const glacier = createTemplate(library, { name: 'Glacier' })
   glacier.bags.push({ kind: 'catalog', id: 'gl-pack', itemId: pack }, { kind: 'adhoc', id: 'gl-boot', name: 'boot bag ' })
   glacier.entries.push(
-    { itemId: idOf(library, 'Ski socks'), quantity: 2, bagId: 'gl-pack' },
-    { itemId: idOf(library, 'Crampons'), quantity: 1, bagId: 'gl-pack' },
+    { itemId: idOf(library, 'Ski socks'), quantity: 2, categoryId: null, bagId: 'gl-pack' },
+    { itemId: idOf(library, 'Crampons'), quantity: 1, categoryId: null, bagId: 'gl-pack' },
   )
   return { library, ski, glacier }
 }
@@ -58,7 +60,7 @@ describe('mergeTemplates', () => {
     const merged = mergeTemplates(library, [ski, glacier])
     const socks = merged.entries.find((e) => e.itemId === idOf(library, 'Ski socks'))
     const pack = merged.bags.find((b) => b.kind === 'catalog')
-    expect(socks).toEqual({ itemId: idOf(library, 'Ski socks'), quantity: 2, bagId: pack?.id })
+    expect(socks).toEqual({ itemId: idOf(library, 'Ski socks'), quantity: 2, categoryId: null, bagId: pack?.id })
   })
 
   it('gives bags new ids that its entries point to', () => {
@@ -112,22 +114,22 @@ describe('editing a list', () => {
     addEntry(trip, crampons, { quantity: 2 })
     addEntry(trip, crampons)
     addEntry(ski, crampons)
-    expect(trip.entries).toEqual([{ itemId: crampons, quantity: 2, bagId: null, packed: false }])
-    expect(ski.entries.at(-1)).toEqual({ itemId: crampons, quantity: 1, bagId: null })
+    expect(trip.entries).toEqual([{ itemId: crampons, quantity: 2, categoryId: null, bagId: null, packed: false }])
+    expect(ski.entries.at(-1)).toEqual({ itemId: crampons, quantity: 1, categoryId: null, bagId: null })
   })
 
   it('swaps an item, keeping its quantity and bag', () => {
     const { library, glacier } = setup()
     const [socks, beacon] = [idOf(library, 'Ski socks'), idOf(library, 'Beacon')]
     swapItem(glacier, socks, beacon)
-    expect(glacier.entries[0]).toEqual({ itemId: beacon, quantity: 2, bagId: 'gl-pack' })
+    expect(glacier.entries[0]).toEqual({ itemId: beacon, quantity: 2, categoryId: null, bagId: 'gl-pack' })
   })
 
   it('merges a swap into an entry already on the list', () => {
     const { library, glacier } = setup()
     const [socks, crampons] = [idOf(library, 'Ski socks'), idOf(library, 'Crampons')]
     swapItem(glacier, crampons, socks)
-    expect(glacier.entries).toEqual([{ itemId: socks, quantity: 2, bagId: 'gl-pack' }])
+    expect(glacier.entries).toEqual([{ itemId: socks, quantity: 2, categoryId: null, bagId: 'gl-pack' }])
   })
 
   it('unpacks a swapped item on a trip', () => {
@@ -195,22 +197,22 @@ describe('addItemByName', () => {
     const trip = createTrip(library, { name: 'Baker' })
     const result = addItemByName(library, trip, '  beacon ')
     expect(result).toMatchObject({ created: false, alreadyListed: false, item: { name: 'Beacon' } })
-    expect(trip.entries).toEqual([{ itemId: idOf(library, 'Beacon'), quantity: 1, bagId: null, packed: false }])
+    expect(trip.entries).toEqual([{ itemId: idOf(library, 'Beacon'), quantity: 1, categoryId: null, bagId: null, packed: false }])
   })
 
-  it('creates a new item, in the given category and bag', () => {
+  it('creates a new item in the list’s category and bag, uncategorized in the inventory', () => {
     const { library, ski } = setup()
-    const category = library.categories[0]!.id
+    const category = addCategory(ski, 'Repair').id
     const result = addItemByName(library, ski, 'Voile straps', { categoryId: category, bagId: 'ski-pack' })
-    expect(result).toMatchObject({ created: true, item: { name: 'Voile straps', categoryId: category, weightG: null } })
-    expect(ski.entries.at(-1)).toEqual({ itemId: result.item.id, quantity: 1, bagId: 'ski-pack' })
+    expect(result).toMatchObject({ created: true, item: { name: 'Voile straps', categoryId: null, weightG: null } })
+    expect(ski.entries.at(-1)).toEqual({ itemId: result.item.id, quantity: 1, categoryId: category, bagId: 'ski-pack' })
   })
 
   it('leaves an item already on the list as it is', () => {
     const { library, glacier } = setup()
     const result = addItemByName(library, glacier, 'Ski socks', { bagId: null })
     expect(result.alreadyListed).toBe(true)
-    expect(glacier.entries[0]).toMatchObject({ quantity: 2, bagId: 'gl-pack' })
+    expect(glacier.entries[0]).toMatchObject({ quantity: 2, categoryId: null, bagId: 'gl-pack' })
   })
 
   it('makes a new item rather than reviving an archived one', () => {
@@ -223,21 +225,21 @@ describe('addItemByName', () => {
 
 describe('dropEntry', () => {
   it('moves an entry into another bag, next to the entry it was dropped beside', () => {
-    const { library, glacier } = setup()
+    const { glacier } = setup()
     const before = glacier.entries.map((entry) => entry.itemId)
     const last = before.at(-1)!
-    dropEntry(library, glacier, last, { bagId: null }, { before: before[0]! })
+    dropEntry(glacier, last, { bagId: null }, { before: before[0]! })
     expect(glacier.entries.map((entry) => entry.itemId)).toEqual([last, ...before.slice(0, -1)])
     expect(glacier.entries[0]!.bagId).toBeNull()
   })
 
-  it('recategorizes the item when dropped into another category', () => {
+  it('moves an entry into another of the list’s categories', () => {
     const { library, ski } = setup()
-    const clothes = addCategory(library, 'Clothes')
+    const clothes = addCategory(ski, 'Clothes')
     const itemId = ski.entries[0]!.itemId
-    dropEntry(library, ski, itemId, { categoryId: clothes.id }, null)
-    expect(library.items.find((item) => item.id === itemId)!.categoryId).toBe(clothes.id)
-    expect(ski.entries[0]!.itemId).toBe(itemId)
+    dropEntry(ski, itemId, { categoryId: clothes.id }, null)
+    expect(ski.entries[0]).toMatchObject({ itemId, categoryId: clothes.id })
+    expect(library.items.find((item) => item.id === itemId)!.categoryId).toBe(library.categories[0]!.id)
   })
 
   it('keeps a trip entry’s packed state', () => {
@@ -246,7 +248,76 @@ describe('dropEntry', () => {
     addEntry(trip, idOf(library, 'Beacon'))
     addEntry(trip, idOf(library, 'Crampons'))
     trip.entries[1]!.packed = true
-    dropEntry(library, trip, idOf(library, 'Crampons'), { bagId: null }, { before: idOf(library, 'Beacon') })
+    dropEntry(trip, idOf(library, 'Crampons'), { bagId: null }, { before: idOf(library, 'Beacon') })
     expect(trip.entries.map((entry) => entry.packed)).toEqual([true, false])
+  })
+})
+
+describe('a list’s categories', () => {
+  /** Ski day with socks in Clothes; Glacier with socks in Feet and crampons in "clothes ". */
+  function categorized() {
+    const { library, ski, glacier } = setup()
+    const [socks, crampons, beacon] = ['Ski socks', 'Crampons', 'Beacon'].map((name) => idOf(library, name)) as [string, string, string]
+    const clothes = addCategory(ski, 'Clothes')
+    setEntryCategory(ski, socks, clothes.id)
+    const feet = addCategory(glacier, 'Feet')
+    glacier.categories.push({ id: 'gl-clothes', name: 'clothes ' })
+    setEntryCategory(glacier, socks, feet.id)
+    setEntryCategory(glacier, crampons, 'gl-clothes')
+    return { library, ski, glacier, socks, crampons, beacon, clothes, feet }
+  }
+  const categoryNameOf = (list: AnyList, itemId: string) => {
+    const id = list.entries.find((entry) => entry.itemId === itemId)?.categoryId
+    return list.categories.find((category) => category.id === id)?.name
+  }
+
+  it('are independent of the inventory’s and other lists’', () => {
+    const { library, ski, glacier, clothes } = categorized()
+    const before = JSON.stringify([library.categories, library.items, glacier])
+    renameCategory(ski, clothes.id, 'Layers')
+    dropCategory(ski, addCategory(ski, 'Food').id, { before: clothes.id })
+    removeCategory(ski, ski.entries, clothes.id)
+    expect(JSON.stringify([library.categories, library.items, glacier])).toBe(before)
+
+    const list = JSON.stringify(glacier)
+    removeCategory(library, library.items, library.categories[0]!.id)
+    expect(JSON.stringify(glacier)).toBe(list)
+  })
+
+  it('merge by name when templates combine, the first to categorize an item winning', () => {
+    const { library, ski, glacier, socks, crampons, beacon } = categorized()
+    setEntryCategory(ski, beacon, null)
+    addEntry(glacier, beacon, { categoryId: 'gl-clothes' })
+    const trip = createTrip(library, { name: 'Baker', templateIds: [ski.id, glacier.id] })
+    expect(trip.categories.map((c) => c.name)).toEqual(['Clothes', 'Feet'])
+    expect([socks, crampons, beacon].map((id) => categoryNameOf(trip, id))).toEqual(['Clothes', 'Clothes', 'Clothes'])
+    const templateIds = [...ski.categories, ...glacier.categories].map((c) => c.id)
+    expect(trip.categories.some((c) => templateIds.includes(c.id))).toBe(false)
+    expect(() => parseLibrary(serializeLibrary(library))).not.toThrow()
+  })
+
+  it('come along with a copy, with their own ids', () => {
+    const { library, glacier, socks } = categorized()
+    const copy = duplicateTemplate(library, glacier.id)!
+    expect(categoryNameOf(copy, socks)).toBe('Feet')
+    renameCategory(copy, copy.categories[0]!.id, 'Boots')
+    expect(categoryNameOf(glacier, socks)).toBe('Feet')
+    expect(() => parseLibrary(serializeLibrary(library))).not.toThrow()
+  })
+
+  it('stay with the entry when its item is swapped', () => {
+    const { glacier, socks, beacon } = categorized()
+    swapItem(glacier, socks, beacon)
+    expect(categoryNameOf(glacier, beacon)).toBe('Feet')
+  })
+
+  it('are the only ones its entries can be in', () => {
+    const { library, ski, socks, crampons, feet } = categorized()
+    setEntryCategory(ski, socks, feet.id)
+    expect(categoryNameOf(ski, socks)).toBe('Clothes')
+    // A category or bag chosen for new entries, then removed.
+    addEntry(ski, crampons, { categoryId: 'gone', bagId: 'gone' })
+    expect(ski.entries.at(-1)).toMatchObject({ categoryId: null, bagId: null })
+    expect(() => parseLibrary(serializeLibrary(library))).not.toThrow()
   })
 })

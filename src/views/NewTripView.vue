@@ -23,7 +23,7 @@ const form = reactive({
 const submitted = ref(false)
 
 const templates = computed(() => [...library.templates].sort((a, b) => a.name.localeCompare(b.name)))
-// In the order they were ticked: the first one's bag assignments win when templates overlap.
+// In the order they were ticked: the first one's category and bag assignments win when templates overlap.
 const chosen = computed(() =>
   form.templateIds.map((id) => library.templates.find((t) => t.id === id)).filter((t) => t !== undefined),
 )

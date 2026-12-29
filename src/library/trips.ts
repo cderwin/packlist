@@ -50,13 +50,13 @@ export function deleteTrip(library: Library, id: string): void {
 }
 
 /**
- * A new trip with another trip's list (say, the same trip next year): its items, quantities and bags, and the
+ * A new trip with another trip's list (say, the same trip next year): its items, quantities, categories and bags, and the
  * templates it was started from, with nothing packed. Name, dates and notes are the new trip's own.
  */
 export function copyTrip(library: Library, tripId: string, details: TripDetails, now: Date = new Date()): Trip | undefined {
   const source = library.trips.find((t) => t.id === tripId)
   if (!source) return undefined
-  const { bags, entries } = copyList(source)
+  const { categories, bags, entries } = copyList(source)
   const trip: Trip = {
     id: newId(),
     name: details.name.trim(),
@@ -64,6 +64,7 @@ export function copyTrip(library: Library, tripId: string, details: TripDetails,
     endDate: details.endDate,
     notes: details.notes.trim(),
     templateIds: [...source.templateIds],
+    categories,
     bags,
     entries: entries.map((entry) => ({ ...entry, packed: false })),
     createdAt: now.toISOString(),

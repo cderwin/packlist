@@ -1,3 +1,4 @@
+import type { Categorized } from './categories'
 import type { Category, Item, ListBag } from './schema'
 
 /** Grouping things (items, or list entries) by category or bag, the way every list shows them. */
@@ -9,23 +10,26 @@ export interface CategoryGroup<T> {
 }
 
 /**
- * Group by category, in the categories' order with uncategorized last, leaving out empty groups. Within a
- * group, members keep their order (the order they've been dragged into).
+ * Group by category, in the categories' order with uncategorized last. Empty groups are left out, unless
+ * `keepEmpty` (so there's somewhere to move things); an empty uncategorized group always is. Within a group, members
+ * keep their order (the order they've been dragged into).
  */
-export function groupByCategory<T>(
+export function groupByCategory<T extends Categorized>(
   categories: readonly Category[],
   members: readonly T[],
-  categoryIdOf: (member: T) => string | null,
+  options: { keepEmpty?: boolean } = {},
 ): CategoryGroup<T>[] {
   const groups = new Map<string | null, CategoryGroup<T>>(
     [...categories, null].map((category) => [category?.id ?? null, { category, members: [] }]),
   )
   for (const member of members) {
     // One whose category is gone (mid-edit) shows as uncategorized rather than vanishing.
-    const group = groups.get(categoryIdOf(member)) ?? groups.get(null)!
+    const group = groups.get(member.categoryId) ?? groups.get(null)!
     group.members.push(member)
   }
-  return [...groups.values()].filter((group) => group.members.length > 0)
+  return [...groups.values()].filter(
+    (group) => group.members.length > 0 || (options.keepEmpty === true && group.category !== null),
+  )
 }
 
 /** Whether an item matches a search: every word appears in its name, notes or category. */

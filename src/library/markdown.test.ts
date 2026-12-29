@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { addItem } from './items'
 import { applyImport, guessRoles, importSummary, parseOutline, planImport, type OutlineNode } from './markdown'
 import { parseLibrary, serializeLibrary } from './storage'
-import { libraryWith } from './testing'
+import { idOf, libraryWith } from './testing'
 import type { Trip } from './schema'
 
 // Shaped like a real list: a heading, bags as top-level bullets, categories inside them, tabs, `*` for packed, mixed
@@ -127,11 +127,16 @@ describe('applyImport', () => {
     const library = libraryWith({ name: 'Beacon', weightG: 230 })
     addItem(library, { name: 'Boot bag', isBag: true })
     const summary = importSummary(library, rows())
-    expect(summary).toMatchObject({ items: 13, newItems: 12, categories: 4, newCategories: 4, bags: 2, catalogBags: 1 })
+    expect(summary).toMatchObject({ items: 13, newItems: 12, categories: 4, bags: 2, catalogBags: 1 })
 
     const trip = applyImport(library, rows(), { as: 'trip', name: 'Glacier', keepPacked: true }) as Trip
     expect(library.items).toHaveLength(2 + 12)
-    expect(library.categories.map((c) => c.name)).toEqual(['Gear', 'skis', 'essentials', 'gloves', 'tech'])
+    // The categories are the trip's own; the inventory's stay as they were.
+    expect(library.categories.map((c) => c.name)).toEqual(['Gear'])
+    expect(library.items.slice(2).every((item) => item.categoryId === null)).toBe(true)
+    expect(trip.categories.map((c) => c.name)).toEqual(['skis', 'essentials', 'gloves', 'tech'])
+    const skins = trip.entries.find((entry) => entry.itemId === idOf(library, 'skins'))
+    expect(skins?.categoryId).toBe(trip.categories[0]!.id)
     expect(trip.bags.map((bag) => bag.kind)).toEqual(['adhoc', 'catalog'])
     const beacon = trip.entries.find((entry) => entry.itemId === library.items[0]!.id)
     expect(beacon).toMatchObject({ packed: true, bagId: trip.bags[1]!.id })

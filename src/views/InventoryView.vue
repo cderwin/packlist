@@ -35,7 +35,6 @@ const groups = computed(() =>
   groupByCategory(
     library.categories,
     visible.value.filter((item) => !item.isBag),
-    (item) => item.categoryId,
   ),
 )
 const archivedCount = computed(() => library.items.filter((item) => item.archived).length)
@@ -166,6 +165,6 @@ function add(categoryId: string | null = null, isBag = false) {
     v-model:open="categoriesOpen"
     :set="library"
     :members="library.items"
-    description="Lists group items by category, in this order."
+    description="The inventory’s categories, in the order it shows them. Templates and trips have their own."
   />
 </template>

@@ -3,23 +3,22 @@ import { computed, ref } from 'vue'
 import { Plus } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import AppSelect from '@/components/select/AppSelect.vue'
-import { resolveCategoryChoice, UNCATEGORIZED } from '@/inventory/categoryChoice'
 import CategoryPicker from '@/inventory/components/CategoryPicker.vue'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
-import { findItemByName, itemUsage } from '@/library/items'
+import { itemUsage } from '@/library/items'
 import { addItemByName, bagName, type AnyList } from '@/library/lists'
 import { library } from '@/library/store'
+import { useEntryCategory } from '../entryCategory'
 
 /**
  * Adding to a list by typing a name: an inventory item with that name goes on the list, and any other name becomes
- * a new inventory item first. Suggests inventory items as you type: grouped by category, the ones on more lists first.
+ * a new inventory item first. Suggests inventory items as you type: grouped by inventory category, the ones on more lists first.
  */
 const props = defineProps<{ list: AnyList }>()
 
 const name = ref('')
 // Remembered between adds: several new things in a row usually share a category or bag.
-const category = ref(UNCATEGORIZED)
-const newCategory = ref('')
+const { choice: category, newName: newCategory, use: useCategory } = useEntryCategory(() => props.list)
 const bagId = ref('')
 const result = ref<{ itemId: string; text: string; created: boolean } | null>(null)
 
@@ -45,20 +44,10 @@ const bagOptions = computed(() => [
   ...props.list.bags.map((bag) => ({ value: bag.id, label: bagName(library, bag) })),
 ])
 
-// A category only matters for a new item; an existing one keeps its own.
-const isNew = computed(() => name.value.trim() !== '' && !findItemByName(library, name.value))
-
 function add() {
   if (name.value.trim() === '') return
-  let categoryId: string | null = null
-  if (isNew.value) {
-    categoryId = resolveCategoryChoice(library, category.value, newCategory.value)
-    // A category made here is chosen from now on, like any other.
-    category.value = categoryId ?? UNCATEGORIZED
-    newCategory.value = ''
-  }
   const { item, created, alreadyListed } = addItemByName(library, props.list, name.value, {
-    categoryId,
+    categoryId: useCategory(),
     bagId: bagId.value || null,
   })
   result.value = {
@@ -92,16 +81,14 @@ const detailsOpen = ref(false)
         @pick="(picked) => ((name = picked), add())"
       />
       <div
-        v-if="isNew || list.bags.length > 0"
         class="col-span-2 row-start-2 grid auto-cols-fr grid-flow-col gap-2 sm:contents"
       >
         <CategoryPicker
-          v-if="isNew"
           v-model="category"
           v-model:new-name="newCategory"
-          :categories="library.categories"
+          :categories="list.categories"
           class="sm:w-44"
-          label="Category for the new item"
+          label="Category on this list"
         />
         <AppSelect
           v-if="list.bags.length > 0"

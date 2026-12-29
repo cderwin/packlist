@@ -1,7 +1,7 @@
 import { newId } from './ids'
-import { addItem, findItemByName, updateItem } from './items'
+import { addItem, findItemByName } from './items'
 import { moveTo, type Placement } from './order'
-import type { Item, Library, ListBag, PackingList, Template, TemplateEntry, Trip } from './schema'
+import type { Category, Item, Library, ListBag, PackingList, Template, TemplateEntry, Trip } from './schema'
 
 /** Templates and trips: creating them, and starting a trip from templates. */
 
@@ -10,6 +10,7 @@ export function createTemplate(library: Library, input: { name: string; descript
     id: newId(),
     name: input.name.trim(),
     description: input.description ?? '',
+    categories: [],
     bags: [],
     entries: [],
   }
@@ -23,15 +24,23 @@ function bagKey(bag: ListBag): string {
 }
 
 /**
- * Combine templates into one list, as a new trip starts: every bag and every item from each of them, once. An item
- * on several takes the largest quantity, and the first bag one of them puts it in. Archived items are left out.
- * The result has new bag ids, so it shares nothing with the templates.
+ * Combine templates into one list, as a new trip starts: every category (by name), bag and item from each of them,
+ * once. An item on several takes the largest quantity, and the first category and bag one of them puts it in.
+ * Archived items are left out. The result has new category and bag ids, so it shares nothing with the templates.
  */
 export function mergeTemplates(library: Library, templates: readonly Template[]): PackingList {
   const archived = new Set(library.items.filter((item) => item.archived).map((item) => item.id))
+  const categories = new Map<string, Category>()
   const bags = new Map<string, ListBag>()
   const entries = new Map<string, PackingList['entries'][number]>()
   for (const template of templates) {
+    const categoryIds = new Map<string, string>()
+    for (const category of template.categories) {
+      const key = category.name.trim().toLowerCase()
+      const merged = categories.get(key) ?? { ...category, id: newId() }
+      categories.set(key, merged)
+      categoryIds.set(category.id, merged.id)
+    }
     const bagIds = new Map<string, string>()
     for (const bag of template.bags) {
       const key = bagKey(bag)
@@ -41,17 +50,19 @@ export function mergeTemplates(library: Library, templates: readonly Template[])
     }
     for (const entry of template.entries) {
       if (archived.has(entry.itemId)) continue
+      const categoryId = entry.categoryId === null ? null : (categoryIds.get(entry.categoryId) ?? null)
+      const bagId = entry.bagId === null ? null : (bagIds.get(entry.bagId) ?? null)
       const existing = entries.get(entry.itemId)
       if (existing) {
         existing.quantity = Math.max(existing.quantity, entry.quantity)
-        existing.bagId ??= entry.bagId === null ? null : (bagIds.get(entry.bagId) ?? null)
+        existing.categoryId ??= categoryId
+        existing.bagId ??= bagId
       } else {
-        const bagId = entry.bagId === null ? null : (bagIds.get(entry.bagId) ?? null)
-        entries.set(entry.itemId, { itemId: entry.itemId, quantity: entry.quantity, bagId })
+        entries.set(entry.itemId, { itemId: entry.itemId, quantity: entry.quantity, categoryId, bagId })
       }
     }
   }
-  return { bags: [...bags.values()], entries: [...entries.values()] }
+  return { categories: [...categories.values()], bags: [...bags.values()], entries: [...entries.values()] }
 }
 
 export interface TripInput {
@@ -59,7 +70,7 @@ export interface TripInput {
   startDate?: string | null
   endDate?: string | null
   notes?: string
-  /** The templates to start from, in order (the first one's bag assignments win). */
+  /** The templates to start from, in order (the first one's category and bag assignments win). */
   templateIds?: readonly string[]
 }
 
@@ -69,7 +80,7 @@ export function createTrip(library: Library, input: TripInput, now: Date = new D
   const templates = templateIds
     .map((id) => library.templates.find((template) => template.id === id))
     .filter((template) => template !== undefined)
-  const { bags, entries } = mergeTemplates(library, templates)
+  const { categories, bags, entries } = mergeTemplates(library, templates)
   const trip: Trip = {
     id: newId(),
     name: input.name.trim(),
@@ -77,6 +88,7 @@ export function createTrip(library: Library, input: TripInput, now: Date = new D
     endDate: input.endDate ?? null,
     notes: input.notes ?? '',
     templateIds: templates.map((template) => template.id),
+    categories,
     bags,
     entries: entries.map((entry) => ({ ...entry, packed: false })),
     createdAt: now.toISOString(),
@@ -96,28 +108,45 @@ function entryOf(list: AnyList, itemId: string) {
   return list.entries.find((entry) => entry.itemId === itemId)
 }
 
+/** The id, if it's one of the list's own categories or bags; else null (a choice made before it was removed). */
+function ownId(own: readonly { id: string }[], id: string | null | undefined): string | null {
+  return own.some((candidate) => candidate.id === id) ? id! : null
+}
+
+/** Where a new entry goes: which of the list's categories and bags. */
+export interface EntryPlace {
+  categoryId?: string | null
+  bagId?: string | null
+}
+
 /** Put an item on a list (once: an item already on it is left as it is). */
-export function addEntry(list: AnyList, itemId: string, options: { quantity?: number; bagId?: string | null } = {}): void {
+export function addEntry(list: AnyList, itemId: string, options: EntryPlace & { quantity?: number } = {}): void {
   if (entryOf(list, itemId)) return
-  const entry = { itemId, quantity: options.quantity ?? 1, bagId: options.bagId ?? null }
+  const entry = {
+    itemId,
+    quantity: options.quantity ?? 1,
+    categoryId: ownId(list.categories, options.categoryId),
+    bagId: ownId(list.bags, options.bagId),
+  }
   if (isTrip(list)) list.entries.push({ ...entry, packed: false })
   else list.entries.push(entry)
 }
 
 /**
- * Put an item on a list by name, as typed into a list: the inventory's item with that name, or else a new one (in
- * `categoryId`). Says which happened, and whether it was on the list already (then it's left as it was).
+ * Put an item on a list by name, as typed into a list: the inventory's item with that name, or else a new one,
+ * uncategorized in the inventory (`categoryId` is the list's). Says which happened, and whether it was on the list
+ * already (then it's left as it was).
  */
 export function addItemByName(
   library: Library,
   list: AnyList,
   name: string,
-  options: { categoryId?: string | null; bagId?: string | null } = {},
+  options: EntryPlace = {},
 ): { item: Item; created: boolean; alreadyListed: boolean } {
   const existing = findItemByName(library, name)
-  const item = existing ?? addItem(library, { name, categoryId: options.categoryId ?? null })
+  const item = existing ?? addItem(library, { name })
   const alreadyListed = list.entries.some((entry) => entry.itemId === item.id)
-  addEntry(list, item.id, { bagId: options.bagId ?? null })
+  addEntry(list, item.id, options)
   return { item, created: !existing, alreadyListed }
 }
 
@@ -136,29 +165,25 @@ export function setEntryBag(list: AnyList, itemId: string, bagId: string | null)
   if (entry && (bagId === null || list.bags.some((bag) => bag.id === bagId))) entry.bagId = bagId
 }
 
-/**
- * Where an entry was dragged to: a bag (when the list is grouped by bag) or a category (grouped by category). A
- * category belongs to the inventory item, so moving there recategorizes the item everywhere.
- */
+export function setEntryCategory(list: AnyList, itemId: string, categoryId: string | null): void {
+  const entry = entryOf(list, itemId)
+  if (entry && (categoryId === null || list.categories.some((c) => c.id === categoryId))) entry.categoryId = categoryId
+}
+
+/** Where an entry was dragged to: one of the list's bags (when it's grouped by bag) or categories (by category). */
 export type EntryGroup = { bagId: string | null } | { categoryId: string | null }
 
 /** An entry dragged into a group, next to the entries it was dropped beside. */
-export function dropEntry(
-  library: Library,
-  list: AnyList,
-  itemId: string,
-  group: EntryGroup,
-  placement: Placement,
-): void {
+export function dropEntry(list: AnyList, itemId: string, group: EntryGroup, placement: Placement): void {
   if ('bagId' in group) setEntryBag(list, itemId, group.bagId)
-  else updateItem(library, itemId, { categoryId: group.categoryId })
+  else setEntryCategory(list, itemId, group.categoryId)
   // Trip entries are template entries plus `packed`; moving them around keeps them whole.
   moveTo(list.entries as TemplateEntry[], (entry) => entry.itemId, itemId, placement)
 }
 
 /**
- * Replace one item on a list with another (one pair of skis for another), keeping its place: quantity and bag. On a
- * trip the new item starts unpacked. If the other item is already on the list, the two entries become one.
+ * Replace one item on a list with another (one pair of skis for another), keeping its place: quantity, category and
+ * bag. On a trip the new item starts unpacked. If the other item is already on the list, the two entries become one.
  */
 export function swapItem(list: AnyList, fromItemId: string, toItemId: string): void {
   const from = entryOf(list, fromItemId)
@@ -166,6 +191,7 @@ export function swapItem(list: AnyList, fromItemId: string, toItemId: string): v
   const to = entryOf(list, toItemId)
   if (to) {
     to.quantity = Math.max(to.quantity, from.quantity)
+    to.categoryId ??= from.categoryId
     to.bagId ??= from.bagId
     removeEntry(list, fromItemId)
     return
@@ -214,25 +240,28 @@ export function updateTemplate(library: Library, id: string, changes: { name?: s
   if (changes.description !== undefined) template.description = changes.description.trim()
 }
 
-/** A copy of a template, with its own bag ids. */
+/** A copy of a template, with its own category and bag ids. */
 export function duplicateTemplate(library: Library, id: string, name?: string): Template | undefined {
   const source = library.templates.find((t) => t.id === id)
   if (!source) return undefined
   const copy = createTemplate(library, { name: name ?? `${source.name} (copy)`, description: source.description })
-  const { bags, entries } = copyList(source)
-  copy.bags = bags
-  copy.entries = entries
+  Object.assign(copy, copyList(source))
   return copy
 }
 
-/** A list's bags and entries with new bag ids, so the copy shares nothing with it. Trips' packed marks are dropped. */
+/**
+ * A list's categories, bags and entries with new category and bag ids, so the copy shares nothing with it. Trips'
+ * packed marks are dropped.
+ */
 export function copyList(list: AnyList): PackingList {
-  const ids = new Map(list.bags.map((bag) => [bag.id, newId()]))
+  const ids = new Map([...list.categories, ...list.bags].map(({ id }) => [id, newId()]))
   return {
+    categories: list.categories.map((category) => ({ ...category, id: ids.get(category.id)! })),
     bags: list.bags.map((bag) => ({ ...bag, id: ids.get(bag.id)! })),
-    entries: list.entries.map(({ itemId, quantity, bagId }) => ({
+    entries: list.entries.map(({ itemId, quantity, categoryId, bagId }) => ({
       itemId,
       quantity,
+      categoryId: categoryId === null ? null : (ids.get(categoryId) ?? null),
       bagId: bagId === null ? null : (ids.get(bagId) ?? null),
     })),
   }

@@ -9,7 +9,7 @@ import * as v from 'valibot'
  */
 
 /** The stored document's version. Changing the schema means bumping it and adding a migration (./migrations). */
-export const LIBRARY_VERSION = 2
+export const LIBRARY_VERSION = 3
 
 const Id = v.pipe(v.string(), v.nonEmpty())
 const Name = v.pipe(v.string(), v.trim(), v.nonEmpty('Names can’t be empty'))
@@ -17,6 +17,7 @@ const Grams = v.nullable(v.pipe(v.number(), v.finite(), v.minValue(0)))
 const Quantity = v.pipe(v.number(), v.integer(), v.minValue(0))
 const IsoDate = v.nullable(v.pipe(v.string(), v.isoDate()))
 
+/** A category of the inventory's, or of one list's: each has its own set, unrelated to the others. */
 export const CategorySchema = v.object({
   id: Id,
   name: Name,
@@ -25,7 +26,7 @@ export const CategorySchema = v.object({
 export const ItemSchema = v.object({
   id: Id,
   name: Name,
-  /** null: uncategorized. */
+  /** One of the inventory's categories (lists sort their entries into their own); null: uncategorized. */
   categoryId: v.nullable(Id),
   /** Weight of one, in grams; null when unknown. */
   weightG: Grams,
@@ -55,6 +56,8 @@ export const ListBagSchema = v.variant('kind', [
 export const TemplateEntrySchema = v.object({
   itemId: Id,
   quantity: Quantity,
+  /** One of the list's own categories; null: uncategorized. */
+  categoryId: v.nullable(Id),
   /** One of the list's bags; null: not assigned to a bag. */
   bagId: v.nullable(Id),
 })
@@ -68,6 +71,7 @@ export const TemplateSchema = v.object({
   id: Id,
   name: Name,
   description: v.string(),
+  categories: v.array(CategorySchema),
   bags: v.array(ListBagSchema),
   entries: v.array(TemplateEntrySchema),
 })
@@ -80,6 +84,7 @@ export const TripSchema = v.object({
   notes: v.string(),
   /** The templates the trip was started from. A trip is a copy: later changes to them don't reach it. */
   templateIds: v.array(Id),
+  categories: v.array(CategorySchema),
   bags: v.array(ListBagSchema),
   entries: v.array(TripEntrySchema),
   createdAt: v.pipe(v.string(), v.isoTimestamp()),
@@ -93,13 +98,15 @@ export type TripEntry = v.InferOutput<typeof TripEntrySchema>
 export type Template = v.InferOutput<typeof TemplateSchema>
 export type Trip = v.InferOutput<typeof TripSchema>
 
-/** What templates and trips share: bags, and entries that may sit in them. */
+/** What templates and trips share: categories and bags of their own, and entries that may sit in them. */
 export interface PackingList {
+  categories: Category[]
   bags: ListBag[]
   entries: TemplateEntry[]
 }
 
 interface LibraryShape {
+  /** The inventory's. */
   categories: Category[]
   items: Item[]
   templates: Template[]
@@ -121,6 +128,7 @@ export function referenceProblems(library: LibraryShape): string[] {
     ...library.trips.map((trip) => ['Trip', trip] as const),
   ]
   for (const [kind, list] of lists) {
+    const listCategoryIds = new Set(list.categories.map((category) => category.id))
     const bagIds = new Set(list.bags.map((bag) => bag.id))
     const seen = new Set<string>()
     for (const bag of list.bags) {
@@ -131,6 +139,9 @@ export function referenceProblems(library: LibraryShape): string[] {
     for (const entry of list.entries) {
       if (!items.has(entry.itemId)) problems.push(`${kind} “${list.name}” lists an unknown item`)
       if (seen.has(entry.itemId)) problems.push(`${kind} “${list.name}” lists an item twice`)
+      if (entry.categoryId !== null && !listCategoryIds.has(entry.categoryId)) {
+        problems.push(`${kind} “${list.name}” has an unknown category`)
+      }
       if (entry.bagId !== null && !bagIds.has(entry.bagId)) problems.push(`${kind} “${list.name}” has an unknown bag`)
       seen.add(entry.itemId)
     }
@@ -141,6 +152,7 @@ export function referenceProblems(library: LibraryShape): string[] {
 export const LibrarySchema = v.pipe(
   v.object({
     version: v.literal(LIBRARY_VERSION),
+    /** The inventory's categories. */
     categories: v.array(CategorySchema),
     items: v.array(ItemSchema),
     templates: v.array(TemplateSchema),

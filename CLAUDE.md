@@ -43,6 +43,7 @@ build-affecting changes) before reporting done. CI runs all three.
   localStorage. `schema.ts` (valibot) is the source of truth for its types and
   validates anything read from storage or an imported file. Templates and trips
   reference inventory items by id; items still in use are archived, not deleted.
+  Each template and trip has its own categories (like its bags), unrelated to the inventory's.
   Changes go through the plain functions in `categories.ts` / `items.ts` / `lists.ts` (which take
   the library as an argument, so they're unit-tested without Vue); components
   pass them `library` from `store.ts`.

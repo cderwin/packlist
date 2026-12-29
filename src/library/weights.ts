@@ -44,7 +44,7 @@ export interface ListTotals {
   unknownCount: number
   /** The list's catalog bags themselves. */
   bagsG: number
-  /** By category id (null: uncategorized), for entries; the bags themselves are `bagsG`. */
+  /** By the list's category id (null: uncategorized), for entries; the bags themselves are `bagsG`. */
   byCategory: Map<string | null, number>
   /** By the list's bag id (null: not in a bag); a catalog bag's own weight counts toward it. */
   byBag: Map<string | null, number>
@@ -82,7 +82,7 @@ export function listTotals(library: Pick<Library, 'items'>, list: PackingList): 
       continue
     }
     count(item, item.weightG * entry.quantity, entry.bagId)
-    add(totals.byCategory, item.categoryId, item.weightG * entry.quantity)
+    add(totals.byCategory, entry.categoryId, item.weightG * entry.quantity)
   }
   for (const bag of list.bags) {
     const item = bag.kind === 'catalog' ? items.get(bag.itemId) : undefined
