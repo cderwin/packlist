@@ -3,16 +3,15 @@ import { ref } from 'vue'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
-import { confirm } from '@/components/confirm'
 import {
   addCategory,
   moveCategory,
-  removeCategory,
   renameCategory,
   type Categorized,
   type CategorySet,
 } from '@/library/categories'
 import type { Category } from '@/library/schema'
+import { confirmRemoveCategory } from '../removeCategory'
 
 /** Adding, renaming, ordering and removing a set of categories. */
 
@@ -38,18 +37,7 @@ function rename(category: Category, event: Event) {
   else renameCategory(props.set, category.id, input.value)
 }
 
-async function remove(category: Category) {
-  const count = props.members.filter((member) => member.categoryId === category.id).length
-  if (count > 0) {
-    const confirmed = await confirm({
-      title: `Remove ${category.name}?`,
-      message: `Its ${count} item${count === 1 ? '' : 's'} will become uncategorized.`,
-      confirmLabel: 'Remove',
-    })
-    if (!confirmed) return
-  }
-  removeCategory(props.set, props.members, category.id)
-}
+const count = (category: Category) => props.members.filter((member) => member.categoryId === category.id).length
 </script>
 
 <template>
@@ -62,6 +50,7 @@ async function remove(category: Category) {
           :aria-label="`Name of ${category.name}`"
           @change="rename(category, $event)"
         />
+        <span class="text-xs text-muted tabular-nums">{{ count(category) }} item{{ count(category) === 1 ? '' : 's' }}</span>
         <AppButton
           variant="ghost"
           :icon="ArrowUp"
@@ -76,7 +65,7 @@ async function remove(category: Category) {
           :disabled="index === set.categories.length - 1"
           @click="moveCategory(set, category.id, 1)"
         />
-        <AppButton variant="ghost" :icon="Trash2" :label="`Remove ${category.name}`" @click="remove(category)" />
+        <AppButton variant="ghost" :icon="Trash2" :label="`Remove ${category.name}`" @click="confirmRemoveCategory(set, members, category)" />
       </li>
     </ul>
     <p v-if="set.categories.length === 0" class="text-muted">No categories yet.</p>

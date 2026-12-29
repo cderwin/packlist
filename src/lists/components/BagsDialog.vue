@@ -4,10 +4,11 @@ import { Plus, Trash2 } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppSelect from '@/components/select/AppSelect.vue'
-import { addBag, bagName, removeBag, renameBag, type AnyList } from '@/library/lists'
+import { addBag, bagName, renameBag, type AnyList } from '@/library/lists'
 import type { ListBag } from '@/library/schema'
 import { library } from '@/library/store'
 import { formatGrams } from '@/settings/weightUnit'
+import { confirmRemoveBag } from '../removeBag'
 
 /** A list's bags: from the inventory's bags (their weight counts) or ad hoc ones, by name. */
 const open = defineModel<boolean>('open', { required: true })
@@ -63,7 +64,7 @@ function rename(bag: ListBag, event: Event) {
           <span class="text-muted tabular-nums">· {{ formatGrams(items.get(bag.itemId)?.weightG ?? null) }}</span>
         </span>
         <span class="text-xs text-muted tabular-nums">{{ count(bag) }} item{{ count(bag) === 1 ? '' : 's' }}</span>
-        <AppButton variant="ghost" :icon="Trash2" :label="`Remove ${bagName(library, bag)}`" @click="removeBag(list, bag.id)" />
+        <AppButton variant="ghost" :icon="Trash2" :label="`Remove ${bagName(library, bag)}`" @click="confirmRemoveBag(library, list, bag)" />
       </li>
     </ul>
     <p v-else class="text-muted">No bags yet.</p>
