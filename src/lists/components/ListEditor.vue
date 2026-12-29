@@ -7,6 +7,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { vSortable } from '@/components/sortable'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
+import { dropCategory } from '@/library/categories'
 import { groupByBag, groupByCategory } from '@/library/grouping'
 import {
   bagName,
@@ -17,7 +18,6 @@ import {
   type AnyList,
   type EntryGroup,
 } from '@/library/lists'
-import { dropCategory } from '@/library/items'
 import type { Placement } from '@/library/order'
 import type { TemplateEntry } from '@/library/schema'
 import { library } from '@/library/store'
@@ -46,7 +46,7 @@ const groups = computed(() => {
       entries: group.members,
     }))
   }
-  return groupByCategory(library, props.list.entries, itemOf).map((group) => ({
+  return groupByCategory(library.categories, props.list.entries, (entry) => itemOf(entry)?.categoryId ?? null).map((group) => ({
     key: group.category?.id ?? 'none',
     title: group.category?.name ?? 'Uncategorized',
     target: { categoryId: group.category?.id ?? null } as EntryGroup,

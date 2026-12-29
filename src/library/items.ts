@@ -1,47 +1,8 @@
 import { newId } from './ids'
 import { moveTo, type Placement } from './order'
-import type { Category, Item, Library, Template, Trip } from './schema'
+import type { Item, Library, Template, Trip } from './schema'
 
-/** Categories and inventory items: adding, editing and removing them. */
-
-export function addCategory(library: Library, name: string): Category {
-  const category = { id: newId(), name: name.trim() }
-  library.categories.push(category)
-  return category
-}
-
-export function renameCategory(library: Library, id: string, name: string): void {
-  const category = library.categories.find((c) => c.id === id)
-  if (category) category.name = name.trim()
-}
-
-/** The category with a name, ignoring case and surrounding spaces. */
-export function findCategoryByName(library: Pick<Library, 'categories'>, name: string): Category | undefined {
-  const key = name.trim().toLowerCase()
-  return library.categories.find((category) => category.name.toLowerCase() === key)
-}
-
-/** Move a category up (-1) or down (+1) in the order lists show them in. */
-export function moveCategory(library: Library, id: string, offset: -1 | 1): void {
-  const from = library.categories.findIndex((c) => c.id === id)
-  const to = from + offset
-  if (from < 0 || to < 0 || to >= library.categories.length) return
-  const [category] = library.categories.splice(from, 1)
-  library.categories.splice(to, 0, category!)
-}
-
-/** A category dragged into a new place in the category order, next to the category it was dropped beside. */
-export function dropCategory(library: Library, id: string, placement: Placement): void {
-  moveTo(library.categories, (category) => category.id, id, placement)
-}
-
-/** Remove a category; its items become uncategorized. */
-export function removeCategory(library: Library, id: string): void {
-  library.categories = library.categories.filter((c) => c.id !== id)
-  for (const item of library.items) {
-    if (item.categoryId === id) item.categoryId = null
-  }
-}
+/** Inventory items: adding, editing and removing them. */
 
 /** What a new item needs: a name, and anything else that isn't the default (uncategorized, weight unknown). */
 export type ItemInput = Pick<Item, 'name'> & Partial<Omit<Item, 'id' | 'name' | 'archived'>>

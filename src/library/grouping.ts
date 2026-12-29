@@ -1,6 +1,6 @@
-import type { Category, Item, Library, ListBag } from './schema'
+import type { Category, Item, ListBag } from './schema'
 
-/** Grouping things (items, or list entries) by their item's category, the way every list shows them. */
+/** Grouping things (items, or list entries) by category or bag, the way every list shows them. */
 
 export interface CategoryGroup<T> {
   /** null: uncategorized. */
@@ -9,22 +9,20 @@ export interface CategoryGroup<T> {
 }
 
 /**
- * Group by category, in the library's category order with uncategorized last, leaving out empty groups. Within a
+ * Group by category, in the categories' order with uncategorized last, leaving out empty groups. Within a
  * group, members keep their order (the order they've been dragged into).
  */
 export function groupByCategory<T>(
-  library: Pick<Library, 'categories'>,
+  categories: readonly Category[],
   members: readonly T[],
-  itemOf: (member: T) => Item | undefined,
+  categoryIdOf: (member: T) => string | null,
 ): CategoryGroup<T>[] {
   const groups = new Map<string | null, CategoryGroup<T>>(
-    [...library.categories, null].map((category) => [category?.id ?? null, { category, members: [] }]),
+    [...categories, null].map((category) => [category?.id ?? null, { category, members: [] }]),
   )
   for (const member of members) {
-    const item = itemOf(member)
-    if (!item) continue
-    // An item whose category is gone (mid-edit) shows as uncategorized rather than vanishing.
-    const group = groups.get(item.categoryId) ?? groups.get(null)!
+    // One whose category is gone (mid-edit) shows as uncategorized rather than vanishing.
+    const group = groups.get(categoryIdOf(member)) ?? groups.get(null)!
     group.members.push(member)
   }
   return [...groups.values()].filter((group) => group.members.length > 0)

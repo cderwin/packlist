@@ -8,9 +8,9 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import AppSelect from '@/components/select/AppSelect.vue'
 import { slide } from '@/components/slide'
 import { vSortable } from '@/components/sortable'
+import { dropCategory } from '@/library/categories'
 import { groupByBag, groupByCategory } from '@/library/grouping'
 import { bagName, dropEntry, removeEntry, setEntryBag, type EntryGroup } from '@/library/lists'
-import { dropCategory } from '@/library/items'
 import type { Placement } from '@/library/order'
 import type { Trip, TripEntry } from '@/library/schema'
 import { library } from '@/library/store'
@@ -39,7 +39,7 @@ const groups = computed(() => {
           target: { bagId: group.bag?.id ?? null } as EntryGroup,
           entries: group.members,
         }))
-      : groupByCategory(library, going.value, itemOf).map((group) => ({
+      : groupByCategory(library.categories, going.value, (entry) => itemOf(entry)?.categoryId ?? null).map((group) => ({
           key: group.category?.id ?? 'none',
           title: group.category?.name ?? 'Uncategorized',
           target: { categoryId: group.category?.id ?? null } as EntryGroup,

@@ -1,4 +1,5 @@
-import { addCategory, addItem, findCategoryByName, findItemByName } from './items'
+import { addCategory, findCategoryByName } from './categories'
+import { addItem, findItemByName } from './items'
 import { createTemplate, createTrip } from './lists'
 import { newId } from './ids'
 import type { Item, Library, ListBag, Template, Trip } from './schema'

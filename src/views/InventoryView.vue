@@ -10,8 +10,9 @@ import CategoriesDialog from '@/inventory/components/CategoriesDialog.vue'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
 import ItemRow from '@/inventory/components/ItemRow.vue'
 import { confirmRemoveItem } from '@/inventory/removeItem'
+import { dropCategory } from '@/library/categories'
 import { groupByCategory, matchesSearch } from '@/library/grouping'
-import { dropCategory, dropItem } from '@/library/items'
+import { dropItem } from '@/library/items'
 import type { Placement } from '@/library/order'
 import type { Item } from '@/library/schema'
 import { library } from '@/library/store'
@@ -32,9 +33,9 @@ const visible = computed(() =>
 const bags = computed(() => visible.value.filter((item) => item.isBag))
 const groups = computed(() =>
   groupByCategory(
-    library,
+    library.categories,
     visible.value.filter((item) => !item.isBag),
-    (item) => item,
+    (item) => item.categoryId,
   ),
 )
 const archivedCount = computed(() => library.items.filter((item) => item.archived).length)
@@ -161,5 +162,10 @@ function add(categoryId: string | null = null, isBag = false) {
     :category-id="dialog.categoryId"
     :is-bag="dialog.isBag"
   />
-  <CategoriesDialog v-model:open="categoriesOpen" />
+  <CategoriesDialog
+    v-model:open="categoriesOpen"
+    :set="library"
+    :members="library.items"
+    description="Lists group items by category, in this order."
+  />
 </template>

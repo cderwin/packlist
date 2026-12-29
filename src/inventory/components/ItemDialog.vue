@@ -114,7 +114,12 @@ function restore() {
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="space-y-1">
           <span class="block font-medium" aria-hidden="true">Category</span>
-          <CategoryPicker v-model="form.categoryId" v-model:new-name="form.newCategory" label="Category" />
+          <CategoryPicker
+            v-model="form.categoryId"
+            v-model:new-name="form.newCategory"
+            :categories="library.categories"
+            label="Category"
+          />
         </div>
         <label class="block space-y-1">
           <span class="font-medium">Weight of one ({{ weightUnit }})</span>

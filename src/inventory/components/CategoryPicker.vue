@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import AppSelect from '@/components/select/AppSelect.vue'
-import { library } from '@/library/store'
+import type { Category } from '@/library/schema'
 import { NEW_CATEGORY, UNCATEGORIZED } from '../categoryChoice'
 
 /**
@@ -10,11 +10,14 @@ import { NEW_CATEGORY, UNCATEGORIZED } from '../categoryChoice'
  */
 const choice = defineModel<string>({ required: true })
 const newName = defineModel<string>('newName', { required: true })
-withDefaults(defineProps<{ label: string; size?: 'sm' | 'md' }>(), { size: 'md' })
+const props = withDefaults(
+  defineProps<{ categories: readonly Category[]; label: string; size?: 'sm' | 'md' }>(),
+  { size: 'md' },
+)
 
 const options = computed(() => [
   { value: UNCATEGORIZED, label: 'Uncategorized' },
-  ...library.categories.map((category) => ({ value: category.id, label: category.name })),
+  ...props.categories.map((category) => ({ value: category.id, label: category.name })),
   ...(choice.value === NEW_CATEGORY ? [{ value: NEW_CATEGORY, label: newName.value, hint: 'new' }] : []),
 ])
 
