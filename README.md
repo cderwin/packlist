@@ -31,7 +31,7 @@ just web-build     # production build into dist/
 | `src/main.ts` | App entry: fonts, tokens, Tailwind, router, theme init |
 | `src/router/` | Routes |
 | `src/views/` | Route-level pages |
-| `src/library/` | The data: `schema.ts` (types and validation), operations (`items.ts`, `lists.ts`), `weights.ts`, `storage.ts` and `migrations/` (JSON in browser storage and exported files), `store.ts` (the app's reactive copy, saved on every change) |
+| `src/library/` | The data: `schema.ts` (types and validation), operations (`categories.ts`, `items.ts`, `lists.ts`), `weights.ts`, `storage.ts` and `migrations/` (JSON in browser storage and exported files), `store.ts` (the app's reactive copy, saved on every change) |
 | `src/import/` | The Markdown list import's preview (the parsing and import live in `src/library/markdown.ts`) |
 | `src/inventory/` | The inventory page's dialogs (items, categories) and rows |
 | `src/lists/` | The list editor shared by templates and trips (`ListEditor`: entries, bags, item picker, swap) and the weight panel; the group-by preference |

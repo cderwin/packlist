@@ -35,7 +35,7 @@ const candidates = computed(() =>
       matchesSearch(item, item.categoryId ? categories.value.get(item.categoryId) : undefined, search.value),
   ),
 )
-const groups = computed(() => groupByCategory(library, candidates.value, (item) => item))
+const groups = computed(() => groupByCategory(library.categories, candidates.value, (item) => item.categoryId))
 const exactMatch = computed(() =>
   library.items.some((item) => item.name.toLowerCase() === search.value.trim().toLowerCase()),
 )

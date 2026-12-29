@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { addCategory, updateItem } from './items'
+import { addCategory } from './categories'
+import { updateItem } from './items'
 import {
   addBag,
   addEntry,

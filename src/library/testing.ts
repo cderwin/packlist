@@ -1,4 +1,5 @@
-import { addCategory, addItem, type ItemInput } from './items'
+import { addCategory } from './categories'
+import { addItem, type ItemInput } from './items'
 import { emptyLibrary, type KeyValueStorage } from './storage'
 import type { Library } from './schema'
 

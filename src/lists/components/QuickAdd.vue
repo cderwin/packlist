@@ -99,6 +99,7 @@ const detailsOpen = ref(false)
           v-if="isNew"
           v-model="category"
           v-model:new-name="newCategory"
+          :categories="library.categories"
           class="sm:w-44"
           label="Category for the new item"
         />

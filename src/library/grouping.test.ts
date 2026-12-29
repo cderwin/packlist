@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { addCategory } from './categories'
 import { groupByBag, groupByCategory, matchesSearch } from './grouping'
-import { addCategory } from './items'
 import { libraryWith } from './testing'
 
 describe('groupByCategory', () => {
@@ -10,7 +10,7 @@ describe('groupByCategory', () => {
     addCategory(library, 'Empty')
     library.categories.reverse()
     library.items.push({ ...library.items[0]!, id: 'shell', name: 'Shell', categoryId: clothes.id })
-    const groups = groupByCategory(library, library.items, (item) => item)
+    const groups = groupByCategory(library.categories, library.items, (item) => item.categoryId)
     expect(groups.map((g) => [g.category?.name ?? null, g.members.map((i) => i.name)])).toEqual([
       ['Clothes', ['Shell']],
       ['Gear', ['Zipper pulls', 'Axe']],
