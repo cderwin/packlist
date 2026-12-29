@@ -24,7 +24,7 @@ const BAGS = '__bags__'
 const byCategory = computed(() =>
   breakdown(
     new Map([...totals.value.byCategory, [BAGS, totals.value.bagsG]]),
-    (id) => (id === BAGS ? 'Bags' : (library.categories.find((c) => c.id === id)?.name ?? 'Uncategorized')),
+    (id) => (id === BAGS ? 'Bags' : (props.list.categories.find((c) => c.id === id)?.name ?? 'Uncategorized')),
   ),
 )
 const byBag = computed(() =>

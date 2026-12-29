@@ -11,7 +11,13 @@ import { NEW_CATEGORY, UNCATEGORIZED } from '../categoryChoice'
 const choice = defineModel<string>({ required: true })
 const newName = defineModel<string>('newName', { required: true })
 const props = withDefaults(
-  defineProps<{ categories: readonly Category[]; label: string; size?: 'sm' | 'md' }>(),
+  defineProps<{
+    categories: readonly Category[]
+    label: string
+    size?: 'sm' | 'md'
+    /** Remember recent picks under this name (see SuggestConfig.recent). */
+    recent?: string
+  }>(),
   { size: 'md' },
 )
 
@@ -33,7 +39,7 @@ function create(name: string) {
     :options="options"
     :label="label"
     :size="size"
-    :config="{ match: 'fuzzy', recent: 'category' }"
+    :config="{ match: 'fuzzy', ...(recent ? { recent } : {}) }"
     :create-label="(name) => `Create “${name}”`"
     @create="create"
   />

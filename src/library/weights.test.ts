@@ -46,12 +46,13 @@ describe('listTotals', () => {
     { name: 'Radio', weightG: null },
   )
   const list = {
+    categories: [{ id: 'food', name: 'Food' }],
     bags: [{ kind: 'catalog' as const, id: 'pack', itemId: idOf(library, 'Pack') }],
     entries: [
-      { itemId: idOf(library, 'Boots'), quantity: 1, bagId: null },
-      { itemId: idOf(library, 'Bars'), quantity: 4, bagId: 'pack' },
-      { itemId: idOf(library, 'Socks'), quantity: 2, bagId: 'pack' },
-      { itemId: idOf(library, 'Radio'), quantity: 1, bagId: 'pack' },
+      { itemId: idOf(library, 'Boots'), quantity: 1, categoryId: null, bagId: null },
+      { itemId: idOf(library, 'Bars'), quantity: 4, categoryId: 'food', bagId: 'pack' },
+      { itemId: idOf(library, 'Socks'), quantity: 2, categoryId: null, bagId: 'pack' },
+      { itemId: idOf(library, 'Radio'), quantity: 1, categoryId: null, bagId: 'pack' },
     ],
   }
 
@@ -66,15 +67,14 @@ describe('listTotals', () => {
     })
   })
 
-  it('sums by bag (with the bag itself) and by category (without)', () => {
+  it('sums by bag (with the bag itself) and by the list’s category (without)', () => {
     const totals = listTotals(library, list)
-    const gear = library.categories[0]!.id
     expect(totals.byBag).toEqual(new Map([[null, 1500], ['pack', 240 + 160 + 900]]))
-    expect(totals.byCategory).toEqual(new Map([[gear, 1500 + 240], [null, 160]]))
+    expect(totals.byCategory).toEqual(new Map([[null, 1500 + 160], ['food', 240]]))
   })
 
   it('skips entries with a quantity of zero', () => {
-    const totals = listTotals(library, { bags: [], entries: [{ itemId: idOf(library, 'Radio'), quantity: 0, bagId: null }] })
+    const totals = listTotals(library, { categories: [], bags: [], entries: [{ itemId: idOf(library, 'Radio'), quantity: 0, categoryId: null, bagId: null }] })
     expect(totals.unknownCount).toBe(0)
   })
 })

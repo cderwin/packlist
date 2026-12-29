@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { createTrip } from './lists'
+import { addCategory, renameCategory } from './categories'
+import { createTrip, setEntryCategory } from './lists'
 import { parseLibrary, serializeLibrary } from './storage'
 import { idOf, libraryWith } from './testing'
 import {
@@ -22,9 +23,9 @@ function setup() {
   const trip = createTrip(library, { name: 'Baker' })
   trip.bags.push({ kind: 'adhoc', id: 'pack', name: 'Pack' })
   trip.entries.push(
-    { itemId: idOf(library, 'Beacon'), quantity: 1, bagId: 'pack', packed: false },
-    { itemId: idOf(library, 'Shovel'), quantity: 1, bagId: null, packed: false },
-    { itemId: idOf(library, 'Spare skins'), quantity: 0, bagId: null, packed: false },
+    { itemId: idOf(library, 'Beacon'), quantity: 1, categoryId: null, bagId: 'pack', packed: false },
+    { itemId: idOf(library, 'Shovel'), quantity: 1, categoryId: null, bagId: null, packed: false },
+    { itemId: idOf(library, 'Spare skins'), quantity: 0, categoryId: null, bagId: null, packed: false },
   )
   return { library, trip }
 }
@@ -66,7 +67,7 @@ describe('trip details', () => {
     setAllPacked(trip, true)
     const template = templateFromTrip(library, trip.id, 'Baker kit')!
     expect(template.name).toBe('Baker kit')
-    expect(template.entries[0]).toEqual({ itemId: idOf(library, 'Beacon'), quantity: 1, bagId: template.bags[0]!.id })
+    expect(template.entries[0]).toEqual({ itemId: idOf(library, 'Beacon'), quantity: 1, categoryId: null, bagId: template.bags[0]!.id })
     expect(template.bags[0]!.id).not.toBe('pack')
     expect(() => parseLibrary(serializeLibrary(library))).not.toThrow()
   })
@@ -113,10 +114,10 @@ describe('chargeableEntries', () => {
     )
     const trip = createTrip(library, { name: 'Baker' })
     trip.entries.push(
-      { itemId: idOf(library, 'Headlamp'), quantity: 2, bagId: null, packed: true },
-      { itemId: idOf(library, 'Shovel'), quantity: 1, bagId: null, packed: false },
-      { itemId: idOf(library, 'Phone'), quantity: 1, bagId: null, packed: false },
-      { itemId: idOf(library, 'Radio'), quantity: 0, bagId: null, packed: false },
+      { itemId: idOf(library, 'Headlamp'), quantity: 2, categoryId: null, bagId: null, packed: true },
+      { itemId: idOf(library, 'Shovel'), quantity: 1, categoryId: null, bagId: null, packed: false },
+      { itemId: idOf(library, 'Phone'), quantity: 1, categoryId: null, bagId: null, packed: false },
+      { itemId: idOf(library, 'Radio'), quantity: 0, categoryId: null, bagId: null, packed: false },
     )
     expect(chargeableEntries(library, trip).map(({ item, entry }) => [item.name, entry.quantity])).toEqual([
       ['Headlamp', 2],
@@ -147,5 +148,19 @@ describe('copyTrip', () => {
   it('does nothing for an unknown trip', () => {
     const { library } = setup()
     expect(copyTrip(library, 'nope', { name: 'X', startDate: null, endDate: null, notes: '' })).toBeUndefined()
+  })
+
+  it('copies the trip’s categories, to change on their own', () => {
+    const { library, trip } = setup()
+    const safety = addCategory(trip, 'Safety')
+    setEntryCategory(trip, idOf(library, 'Beacon'), safety.id)
+    const copy = copyTrip(library, trip.id, { name: 'Again', startDate: null, endDate: null, notes: '' })!
+    const template = templateFromTrip(library, trip.id, 'Kit')!
+    renameCategory(trip, safety.id, 'Avalanche')
+    for (const list of [copy, template]) {
+      expect(list.categories.map((c) => c.name)).toEqual(['Safety'])
+      expect(list.entries[0]!.categoryId).toBe(list.categories[0]!.id)
+      expect(list.categories[0]!.id).not.toBe(safety.id)
+    }
   })
 })

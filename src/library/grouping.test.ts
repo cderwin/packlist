@@ -10,12 +10,17 @@ describe('groupByCategory', () => {
     addCategory(library, 'Empty')
     library.categories.reverse()
     library.items.push({ ...library.items[0]!, id: 'shell', name: 'Shell', categoryId: clothes.id })
-    const groups = groupByCategory(library.categories, library.items, (item) => item.categoryId)
+    const groups = groupByCategory(library.categories, library.items)
     expect(groups.map((g) => [g.category?.name ?? null, g.members.map((i) => i.name)])).toEqual([
       ['Clothes', ['Shell']],
       ['Gear', ['Zipper pulls', 'Axe']],
       [null, ['Loose']],
     ])
+  })
+
+  it('can keep empty categories, but not an empty uncategorized group', () => {
+    const categories = [{ id: 'c1', name: 'Food' }]
+    expect(groupByCategory(categories, [], { keepEmpty: true })).toEqual([{ category: categories[0], members: [] }])
   })
 })
 

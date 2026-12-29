@@ -113,12 +113,13 @@ function restore() {
       </label>
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="space-y-1">
-          <span class="block font-medium" aria-hidden="true">Category</span>
+          <span class="block font-medium" aria-hidden="true">Inventory category</span>
           <CategoryPicker
             v-model="form.categoryId"
             v-model:new-name="form.newCategory"
             :categories="library.categories"
-            label="Category"
+            label="Inventory category"
+            recent="category"
           />
         </div>
         <label class="block space-y-1">

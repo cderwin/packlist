@@ -93,9 +93,9 @@ function importList() {
         </div>
         <p class="text-muted" data-testid="import-summary">
           {{ plural(summary.items, 'item') }} ({{ summary.newItems }} new to your inventory),
-          {{ plural(summary.categories, 'category', 'categories') }} ({{ summary.newCategories }} new),
+          {{ plural(summary.categories, 'category', 'categories') }},
           {{ plural(summary.bags, 'bag') }}<template v-if="summary.catalogBags"> ({{ summary.catalogBags }} from your bags)</template>.
-          Items already in your inventory (same name) are reused.
+          Items already in your inventory (same name) are reused. The categories are this list’s own.
         </p>
       </template>
     </section>

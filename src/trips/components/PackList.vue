@@ -39,7 +39,7 @@ const groups = computed(() => {
           target: { bagId: group.bag?.id ?? null } as EntryGroup,
           entries: group.members,
         }))
-      : groupByCategory(library.categories, going.value, (entry) => itemOf(entry)?.categoryId ?? null).map((group) => ({
+      : groupByCategory(props.trip.categories, going.value).map((group) => ({
           key: group.category?.id ?? 'none',
           title: group.category?.name ?? 'Uncategorized',
           target: { categoryId: group.category?.id ?? null } as EntryGroup,
@@ -59,15 +59,15 @@ const groups = computed(() => {
 const dragGroup = useId()
 function drop(itemId: string, key: string, placement: Placement) {
   const group = groups.value.find((candidate) => candidate.key === key)
-  if (group) dropEntry(library, props.trip, itemId, group.target, placement)
+  if (group) dropEntry(props.trip, itemId, group.target, placement)
 }
 
-// Grouped by category, the categories themselves drag too. Their order is the library's, shared by every list.
+// Grouped by category, the categories themselves drag too.
 const sectionDrag = useId()
 const categoryIds = computed(() =>
   groupMode.value === 'category' ? groups.value.map((group) => group.key).filter((key) => key !== 'none') : [],
 )
-const dropSection = (id: string, _key: string, placement: Placement) => dropCategory(library, id, placement)
+const dropSection = (id: string, _key: string, placement: Placement) => dropCategory(props.trip, id, placement)
 
 const bagOptions = computed(() => [
   { value: '', label: 'No bag' },

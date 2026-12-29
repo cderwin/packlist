@@ -14,7 +14,7 @@ describe('removeItem', () => {
   it('archives an item a template uses', () => {
     const library = libraryWith({ name: 'Headlamp' })
     const id = idOf(library, 'Headlamp')
-    createTemplate(library, { name: 'Overnight' }).entries.push({ itemId: id, quantity: 1, bagId: null })
+    createTemplate(library, { name: 'Overnight' }).entries.push({ itemId: id, quantity: 1, categoryId: null, bagId: null })
     expect(removeItem(library, id)).toBe('archived')
     expect(library.items[0]?.archived).toBe(true)
   })

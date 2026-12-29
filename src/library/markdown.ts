@@ -1,4 +1,4 @@
-import { addCategory, findCategoryByName } from './categories'
+import { addCategory, findCategoryByName, type CategorySet } from './categories'
 import { addItem, findItemByName } from './items'
 import { createTemplate, createTrip } from './lists'
 import { newId } from './ids'
@@ -153,7 +153,6 @@ export function importSummary(library: Library, rows: readonly ImportRow[]) {
     items: rows.length,
     newItems: rows.filter((row) => !findItemByName(library, row.name)).length,
     categories: categories.size,
-    newCategories: [...categories].filter((name) => !findCategoryByName(library, name)).length,
     bags: bags.size,
     catalogBags: [...bags].filter((name) => findItemByName(library, name)?.isBag).length,
     packed: rows.filter((row) => row.packed).length,
@@ -169,12 +168,13 @@ export interface ImportOptions {
 }
 
 /**
- * Import rows into the library as a new template or trip. Items and categories are matched by name (ignoring case)
- * and created when missing; a bag matching one of the inventory's bags is that catalog bag, any other is ad hoc.
+ * Import rows into the library as a new template or trip. Items are matched by name (ignoring case) and created when
+ * missing. Categories are the new list's own, so items new to the inventory are uncategorized there. A bag matching one of the inventory's bags is that catalog bag, any other is ad hoc.
  */
 export function applyImport(library: Library, rows: readonly ImportRow[], options: ImportOptions): Template | Trip {
+  const set: CategorySet = { categories: [] }
   const categoryId = (name: string | null) =>
-    name === null ? null : (findCategoryByName(library, name) ?? addCategory(library, name)).id
+    name === null ? null : (findCategoryByName(set, name) ?? addCategory(set, name)).id
 
   const bags = new Map<string, ListBag>()
   const bagId = (name: string | null) => {
@@ -188,18 +188,25 @@ export function applyImport(library: Library, rows: readonly ImportRow[], option
   }
 
   const entries = rows.map((row) => {
-    const item: Item =
-      findItemByName(library, row.name) ?? addItem(library, { name: row.name, categoryId: categoryId(row.category) })
-    return { itemId: item.id, quantity: row.quantity, bagId: bagId(row.bag), packed: row.packed }
+    const item: Item = findItemByName(library, row.name) ?? addItem(library, { name: row.name })
+    return {
+      itemId: item.id,
+      quantity: row.quantity,
+      categoryId: categoryId(row.category),
+      bagId: bagId(row.bag),
+      packed: row.packed,
+    }
   })
 
   if (options.as === 'template') {
     const template = createTemplate(library, { name: options.name })
+    template.categories = set.categories
     template.bags = [...bags.values()]
     template.entries = entries.map(({ packed: _packed, ...entry }) => entry)
     return template
   }
   const trip = createTrip(library, { name: options.name })
+  trip.categories = set.categories
   trip.bags = [...bags.values()]
   trip.entries = entries.map((entry) => ({ ...entry, packed: options.keepPacked !== false && entry.packed }))
   return trip
