@@ -132,7 +132,9 @@ describe('copyTrip', () => {
     trip.templateIds = ['tp']
     setAllPacked(trip, true)
     const details = { name: ' Baker again ', startDate: '2027-01-02', endDate: null, notes: '' }
+    trip.state = 'packing'
     const copy = copyTrip(library, trip.id, details, new Date('2026-12-06T00:00:00Z'))!
+    expect(copy.state).toBe('editing')
     expect(library.trips).toHaveLength(2)
     expect(copy).toMatchObject({ name: 'Baker again', startDate: '2027-01-02', templateIds: ['tp'] })
     expect(copy.id).not.toBe(trip.id)

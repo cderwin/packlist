@@ -87,6 +87,7 @@ export function createTrip(library: Library, input: TripInput, now: Date = new D
     startDate: input.startDate ?? null,
     endDate: input.endDate ?? null,
     notes: input.notes ?? '',
+    state: 'editing',
     templateIds: templates.map((template) => template.id),
     categories,
     bags,

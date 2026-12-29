@@ -9,7 +9,7 @@ import * as v from 'valibot'
  */
 
 /** The stored document's version. Changing the schema means bumping it and adding a migration (./migrations). */
-export const LIBRARY_VERSION = 3
+export const LIBRARY_VERSION = 4
 
 const Id = v.pipe(v.string(), v.nonEmpty())
 const Name = v.pipe(v.string(), v.trim(), v.nonEmpty('Names can’t be empty'))
@@ -76,12 +76,16 @@ export const TemplateSchema = v.object({
   entries: v.array(TemplateEntrySchema),
 })
 
+/** What's being done with a trip's list, which is how its page opens. Templates are only ever edited. */
+export const TripStateSchema = v.picklist(['editing', 'packing'])
+
 export const TripSchema = v.object({
   id: Id,
   name: Name,
   startDate: IsoDate,
   endDate: IsoDate,
   notes: v.string(),
+  state: TripStateSchema,
   /** The templates the trip was started from. A trip is a copy: later changes to them don't reach it. */
   templateIds: v.array(Id),
   categories: v.array(CategorySchema),
@@ -96,6 +100,7 @@ export type ListBag = v.InferOutput<typeof ListBagSchema>
 export type TemplateEntry = v.InferOutput<typeof TemplateEntrySchema>
 export type TripEntry = v.InferOutput<typeof TripEntrySchema>
 export type Template = v.InferOutput<typeof TemplateSchema>
+export type TripState = v.InferOutput<typeof TripStateSchema>
 export type Trip = v.InferOutput<typeof TripSchema>
 
 /** What templates and trips share: categories and bags of their own, and entries that may sit in them. */

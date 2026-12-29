@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { BatteryCharging, ClipboardList, Copy, Pencil, Trash2 } from '@lucide/vue'
 import ActionMenu from '@/components/ActionMenu.vue'
@@ -8,7 +8,7 @@ import { confirm } from '@/components/confirm'
 import PageHeader from '@/components/PageHeader.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { library } from '@/library/store'
-import { copyTrip, deleteTrip, formatTripDates, templateFromTrip, updateTrip, type TripDetails } from '@/library/trips'
+import { copyTrip, deleteTrip, formatTripDates, setTripState, templateFromTrip, updateTrip, type TripDetails } from '@/library/trips'
 import ListEditor from '@/lists/components/ListEditor.vue'
 import TotalsPanel from '@/lists/components/TotalsPanel.vue'
 import TemplateDetailsDialog from '@/templates/components/TemplateDetailsDialog.vue'
@@ -27,17 +27,10 @@ const sources = computed(() =>
     .filter((template) => template !== undefined),
 )
 
-// Packing is what a trip page is for, unless there's nothing to pack yet.
-const initialMode = () => (trip.value && trip.value.entries.length > 0 ? 'pack' : 'edit')
-const mode = ref<'pack' | 'edit'>(initialMode())
-// Going to another trip (a copy just made) reuses this page, so it starts over.
-watch(
-  () => props.id,
-  () => (mode.value = initialMode()),
-)
+// The trip remembers which it's in, so its page opens the way it was left.
 const MODES = [
-  { value: 'pack' as const, label: 'Pack' },
-  { value: 'edit' as const, label: 'Edit list' },
+  { value: 'packing' as const, label: 'Pack' },
+  { value: 'editing' as const, label: 'Edit list' },
 ]
 
 const editing = ref(false)
@@ -84,14 +77,19 @@ const actions = [
         <!-- Just the icon on phones, where the header is short of room. -->
         <AppButton class="max-sm:hidden" :icon="BatteryCharging" @click="chargeableOpen = true">Chargeable items</AppButton>
         <AppButton class="sm:hidden" :icon="BatteryCharging" label="Chargeable items" @click="chargeableOpen = true" />
-        <SegmentedControl v-model="mode" :options="MODES" labelledby="trip-mode" />
+        <SegmentedControl
+          :model-value="trip.state"
+          :options="MODES"
+          labelledby="trip-mode"
+          @update:model-value="setTripState(trip, $event)"
+        />
         <span id="trip-mode" class="sr-only">Mode</span>
         <ActionMenu :actions="actions" :label="`Actions for ${trip.name}`" />
       </template>
     </PageHeader>
     <p v-if="trip.notes" class="-mt-3 mb-6 whitespace-pre-line text-muted">{{ trip.notes }}</p>
     <div :key="trip.id" class="grid items-start gap-6 lg:grid-cols-[1fr_16rem]">
-      <PackList v-if="mode === 'pack'" :trip="trip" />
+      <PackList v-if="trip.state === 'packing'" :trip="trip" />
       <ListEditor v-else :list="trip" />
       <div class="space-y-3 lg:sticky lg:top-18">
         <TotalsPanel :list="trip" />

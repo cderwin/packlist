@@ -1,6 +1,6 @@
 import { newId } from './ids'
 import { copyList, createTemplate } from './lists'
-import type { Item, Library, Template, Trip, TripEntry } from './schema'
+import type { Item, Library, Template, Trip, TripEntry, TripState } from './schema'
 
 /** Trips: packing them, their details, and when they are. */
 
@@ -45,6 +45,11 @@ export function updateTrip(library: Library, id: string, changes: Partial<TripDe
   if (changes.notes !== undefined) trip.notes = changes.notes.trim()
 }
 
+/** Switch a trip between editing its list and packing it. */
+export function setTripState(trip: Trip, state: TripState): void {
+  trip.state = state
+}
+
 export function deleteTrip(library: Library, id: string): void {
   library.trips = library.trips.filter((t) => t.id !== id)
 }
@@ -63,6 +68,7 @@ export function copyTrip(library: Library, tripId: string, details: TripDetails,
     startDate: details.startDate,
     endDate: details.endDate,
     notes: details.notes.trim(),
+    state: 'editing',
     templateIds: [...source.templateIds],
     categories,
     bags,
