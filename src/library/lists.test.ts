@@ -91,6 +91,7 @@ describe('createTrip', () => {
       name: 'Baker',
       startDate: '2027-01-09',
       endDate: null,
+      state: 'editing',
       templateIds: [ski.id, glacier.id],
       createdAt: '2026-12-04T12:00:00.000Z',
     })

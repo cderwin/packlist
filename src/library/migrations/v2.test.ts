@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { LIBRARY_VERSION } from '../schema'
 import { parseLibrary } from '../storage'
 
 const item = (id: string, name: string, categoryId: string | null) => ({
@@ -48,7 +49,7 @@ describe('migration from version 2', () => {
   const [template, trip] = [library.templates[0]!, library.trips[0]!]
 
   it('gives each list the categories its items were in, in the same order', () => {
-    expect(library.version).toBe(3)
+    expect(library.version).toBe(LIBRARY_VERSION)
     expect(template.categories.map((c) => c.name)).toEqual(['Clothes', 'Tech'])
     expect(trip.categories.map((c) => c.name)).toEqual(['Tech'])
     const [clothes, tech] = template.categories

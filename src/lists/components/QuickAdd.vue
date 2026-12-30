@@ -107,6 +107,6 @@ const detailsOpen = ref(false)
         Add its weight and details
       </button>
     </p>
-    <ItemDialog v-model:open="detailsOpen" :item-id="result?.itemId ?? null" />
+    <ItemDialog v-model:open="detailsOpen" :item-id="result?.itemId ?? null" :list="list" />
   </div>
 </template>

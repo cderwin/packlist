@@ -1,16 +1,19 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
-import { Backpack, FileText, FolderCog, Package, Plus, Search } from '@lucide/vue'
+import { Backpack, FileText, FolderCog, Package, Plus, Search, Trash2 } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
+import { openDetails } from '@/components/details'
 import DragHandle from '@/components/DragHandle.vue'
+import EditableName from '@/components/EditableName.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { vSortable } from '@/components/sortable'
 import CategoriesDialog from '@/inventory/components/CategoriesDialog.vue'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
 import ItemRow from '@/inventory/components/ItemRow.vue'
+import { confirmRemoveCategory } from '@/inventory/removeCategory'
 import { confirmRemoveItem } from '@/inventory/removeItem'
-import { dropCategory } from '@/library/categories'
+import { dropCategory, renameCategory } from '@/library/categories'
 import { groupByCategory, matchesSearch } from '@/library/grouping'
 import { dropItem } from '@/library/items'
 import type { Placement } from '@/library/order'
@@ -125,10 +128,22 @@ function add(categoryId: string | null = null, isBag = false) {
       </section>
 
       <section v-for="group in groups" :key="group.category?.id ?? NO_CATEGORY" :data-drag-id="group.category?.id">
-        <div class="mb-1.5 flex items-center gap-2">
+        <div
+          class="mb-1.5 flex items-center gap-2"
+          @dblclick="group.category && openDetails($event, () => (categoriesOpen = true))"
+        >
           <DragHandle v-if="group.category" drags="section" class="-ml-1 px-0" />
-          <h2 class="eyebrow">{{ group.category?.name ?? 'Uncategorized' }}</h2>
-          <span class="text-xs text-muted tabular-nums">
+          <h2 class="eyebrow flex min-w-0">
+            <EditableName
+              v-if="group.category"
+              class="eyebrow"
+              :name="group.category.name"
+              @rename="renameCategory(library, group.category.id, $event)"
+              @details="categoriesOpen = true"
+            />
+            <template v-else>Uncategorized</template>
+          </h2>
+          <span class="flex-none text-xs text-muted tabular-nums">
             {{ group.members.length }} · {{ formatGrams(total(group.members)) }}
           </span>
           <AppButton
@@ -138,6 +153,14 @@ function add(categoryId: string | null = null, isBag = false) {
             :icon="Plus"
             :label="`Add to ${group.category?.name ?? 'Uncategorized'}`"
             @click="add(group.category?.id ?? null)"
+          />
+          <AppButton
+            v-if="group.category"
+            size="sm"
+            variant="ghost"
+            :icon="Trash2"
+            :label="`Remove ${group.category.name}`"
+            @click="confirmRemoveCategory(library, library.items, group.category)"
           />
         </div>
         <ul

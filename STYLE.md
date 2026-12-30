@@ -44,6 +44,9 @@ Building blocks:
 - `slide()` (`components/slide.ts`): make a change that moves rows (by
   `data-drag-id`) and animate them to their new places instead of jumping. It
   respects reduced motion.
+- `EditableName`: a name edited where it stands: a double click makes it a text field that looks like the text
+  around it. A double click elsewhere on its row or heading opens the details (`openDetails()` in
+  `components/details.ts`).
 - `ActionMenu` (Reka UI): a ⋮ menu of actions, the destructive ones last.
 - `v-sortable` (`components/sortable.ts`, SortableJS) and `DragHandle`: rows dragged
   by a grip, within a list or between lists sharing a group; with
