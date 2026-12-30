@@ -3,7 +3,9 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Archive, ArchiveRestore, Trash2 } from '@lucide/vue'
 import AppButton from '@/components/AppButton.vue'
 import AppDialog from '@/components/AppDialog.vue'
+import AppSelect from '@/components/select/AppSelect.vue'
 import { addItem, itemUsage, updateItem } from '@/library/items'
+import { bagName, setEntryBag, setEntryCategory, type AnyList } from '@/library/lists'
 import { library } from '@/library/store'
 import { parseWeight, weightInputValue } from '@/library/weights'
 import { weightUnit } from '@/settings/weightUnit'
@@ -11,7 +13,7 @@ import { resolveCategoryChoice, UNCATEGORIZED } from '../categoryChoice'
 import { confirmRemoveItem, usageText as describeUsage } from '../removeItem'
 import CategoryPicker from './CategoryPicker.vue'
 
-/** Adding or editing an inventory item. */
+/** Adding or editing an inventory item and, opened from a list it's on, its category and bag there. */
 
 const open = defineModel<boolean>('open', { required: true })
 
@@ -24,16 +26,26 @@ const props = defineProps<{
   name?: string
   /** Make a new item a bag. */
   isBag?: boolean
+  /** The list it's opened from. */
+  list?: AnyList
 }>()
 
 const emit = defineEmits<{ saved: [itemId: string] }>()
 
 
 const item = computed(() => library.items.find((i) => i.id === props.itemId) ?? null)
+const entry = computed(() => props.list?.entries.find((e) => e.itemId === props.itemId) ?? null)
+const bagOptions = computed(() => [
+  { value: '', label: 'No bag' },
+  ...(props.list?.bags ?? []).map((bag) => ({ value: bag.id, label: bagName(library, bag) })),
+])
 const form = reactive({
   name: '',
   categoryId: UNCATEGORIZED,
   newCategory: '',
+  listCategoryId: UNCATEGORIZED,
+  newListCategory: '',
+  bagId: '',
   weight: '',
   notes: '',
   isBag: false,
@@ -51,6 +63,9 @@ watch(open, (isOpen) => {
     name: current?.name ?? props.name ?? '',
     categoryId: (current ? current.categoryId : props.categoryId) ?? UNCATEGORIZED,
     newCategory: '',
+    listCategoryId: entry.value?.categoryId ?? UNCATEGORIZED,
+    newListCategory: '',
+    bagId: entry.value?.bagId ?? '',
     weight: weightInputValue(current?.weightG ?? null, weightUnit.value),
     notes: current?.notes ?? '',
     isBag: current?.isBag ?? props.isBag ?? false,
@@ -87,6 +102,10 @@ function save() {
   let id = props.itemId
   if (id) updateItem(library, id, fields)
   else id = addItem(library, fields).id
+  if (props.list && entry.value) {
+    setEntryCategory(props.list, id, resolveCategoryChoice(props.list, form.listCategoryId, form.newListCategory))
+    setEntryBag(props.list, id, form.bagId || null)
+  }
   open.value = false
   emit('saved', id)
 }
@@ -111,6 +130,22 @@ function restore() {
         <input v-model="form.name" class="field" autocomplete="off" required />
         <span v-if="submitted && errors.name" class="text-danger">{{ errors.name }}</span>
       </label>
+      <fieldset v-if="list && entry" class="grid gap-4 sm:grid-cols-2">
+        <legend class="eyebrow mb-2">On this list</legend>
+        <div class="space-y-1">
+          <span class="block font-medium" aria-hidden="true">Category</span>
+          <CategoryPicker
+            v-model="form.listCategoryId"
+            v-model:new-name="form.newListCategory"
+            :categories="list.categories"
+            label="Category on this list"
+          />
+        </div>
+        <div class="space-y-1">
+          <span class="block font-medium" aria-hidden="true">Bag</span>
+          <AppSelect v-model="form.bagId" :options="bagOptions" :config="{ match: 'substring' }" label="Bag on this list" />
+        </div>
+      </fieldset>
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="space-y-1">
           <span class="block font-medium" aria-hidden="true">Inventory category</span>

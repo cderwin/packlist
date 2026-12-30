@@ -33,7 +33,6 @@ const removable = computed(() => {
         <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
           <EditableName
             :name="item.name"
-            :label="`Name of ${item.name}`"
             :class="item.archived && 'text-muted line-through'"
             @rename="updateItem(library, item.id, { name: $event })"
             @details="emit('open')"

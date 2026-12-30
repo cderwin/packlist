@@ -138,7 +138,6 @@ function add(categoryId: string | null = null, isBag = false) {
               v-if="group.category"
               class="eyebrow"
               :name="group.category.name"
-              :label="`Name of ${group.category.name}`"
               @rename="renameCategory(library, group.category.id, $event)"
               @details="categoriesOpen = true"
             />

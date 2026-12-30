@@ -8,7 +8,6 @@ import EditableName from '@/components/EditableName.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { vSortable } from '@/components/sortable'
-import { NEW_CATEGORY, resolveCategoryChoice } from '@/inventory/categoryChoice'
 import CategoriesDialog from '@/inventory/components/CategoriesDialog.vue'
 import ItemDialog from '@/inventory/components/ItemDialog.vue'
 import { confirmRemoveCategory } from '@/inventory/removeCategory'
@@ -20,8 +19,6 @@ import {
   dropEntry,
   removeEntry,
   renameBag,
-  setEntryBag,
-  setEntryCategory,
   setQuantity,
   type AnyList,
   type EntryGroup,
@@ -42,7 +39,6 @@ import SwapDialog from './SwapDialog.vue'
 const props = defineProps<{ list: AnyList }>()
 
 const items = computed(() => new Map(library.items.map((item) => [item.id, item])))
-const bagOptions = computed(() => props.list.bags.map((bag) => ({ id: bag.id, name: bagName(library, bag) })))
 const itemOf = (entry: TemplateEntry) => items.value.get(entry.itemId)
 
 /** What a group's heading does; a group that isn't a category or bag ("Uncategorized") has none. */
@@ -109,8 +105,11 @@ const dropSection = (id: string, _key: string, placement: Placement) => dropCate
 const weightOf = (entries: TemplateEntry[]) =>
   entries.reduce((sum, entry) => sum + (itemOf(entry)?.weightG ?? 0) * entry.quantity, 0)
 
-function createCategory(itemId: string, name: string) {
-  setEntryCategory(props.list, itemId, resolveCategoryChoice(props.list, NEW_CATEGORY, name))
+// The group says one of an entry's category and bag, so its row says the other.
+function placeOf(entry: TemplateEntry): string | undefined {
+  if (groupMode.value === 'bag') return props.list.categories.find((category) => category.id === entry.categoryId)?.name
+  const bag = props.list.bags.find((candidate) => candidate.id === entry.bagId)
+  return bag && bagName(library, bag)
 }
 
 const pickerOpen = ref(false)
@@ -163,7 +162,6 @@ const edit = ref({ open: false, itemId: null as string | null })
               v-if="group.actions"
               class="eyebrow"
               :name="group.title"
-              :label="`Name of ${group.title}`"
               @rename="group.actions.rename"
               @details="group.actions.open"
             />
@@ -189,18 +187,14 @@ const edit = ref({ open: false, itemId: null as string | null })
             :key="entry.itemId"
             :entry="entry"
             :item="itemOf(entry)!"
-            :categories="list.categories"
-            :bags="bagOptions"
+            :place="placeOf(entry)"
             @quantity="setQuantity(list, entry.itemId, $event)"
-            @category="setEntryCategory(list, entry.itemId, $event)"
-            @create-category="createCategory(entry.itemId, $event)"
-            @bag="setEntryBag(list, entry.itemId, $event)"
             @swap="swap = { open: true, itemId: entry.itemId }"
             @rename="updateItem(library, entry.itemId, { name: $event })"
             @edit="edit = { open: true, itemId: entry.itemId }"
             @remove="removeEntry(list, entry.itemId)"
           />
-          <li v-if="group.entries.length === 0" class="px-3 py-2 text-muted">Empty. Drag items here, or use their {{ groupMode }} menu.</li>
+          <li v-if="group.entries.length === 0" class="px-3 py-2 text-muted">Empty. Drag items here.</li>
         </ul>
       </section>
     </div>
@@ -214,6 +208,6 @@ const edit = ref({ open: false, itemId: null as string | null })
     />
     <BagsDialog v-model:open="bagsOpen" :list="list" />
     <SwapDialog v-model:open="swap.open" :list="list" :item-id="swap.itemId" />
-    <ItemDialog v-model:open="edit.open" :item-id="edit.itemId" />
+    <ItemDialog v-model:open="edit.open" :item-id="edit.itemId" :list="list" />
   </div>
 </template>

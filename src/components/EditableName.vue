@@ -1,56 +1,66 @@
 <script setup lang="ts">
+import { nextTick, ref, useTemplateRef } from 'vue'
+
 /**
- * A name edited where it stands: it looks like plain text (pass the text's classes), and clicking it puts the cursor
- * in it. Enter or leaving it saves, Escape puts it back; an empty name isn't saved. In a row that opens details on a
- * double click (see details.ts), Shift+Enter is the keyboard's way there.
+ * A name edited where it stands: a double click (or Enter, when focused) turns it into a text field that looks the
+ * same. Pass the text's classes. Enter or leaving it saves, Escape puts it back; an empty name isn't saved. In a row
+ * that opens details on a double click (see details.ts), Shift+Enter is the keyboard's way there.
  */
-const props = defineProps<{
-  name: string
-  /** For screen readers, e.g. "Name of Ice axe". */
-  label: string
-}>()
+const props = defineProps<{ name: string }>()
 const emit = defineEmits<{ rename: [name: string]; details: [] }>()
 
-/** Longer than this after the name was clicked into, a double click selects a word rather than opening details. */
-const DOUBLE_CLICK_MS = 500
-let focusedAt = 0
+const editing = ref(false)
+const text = useTemplateRef<HTMLElement>('text')
+const input = useTemplateRef<HTMLInputElement>('input')
+let byKeyboard = false
 
-function save(event: Event) {
-  const input = event.target as HTMLInputElement
-  const name = input.value.trim()
-  if (name === '' || name === props.name) input.value = props.name
-  else emit('rename', name)
+async function edit(keyboard: boolean) {
+  byKeyboard = keyboard
+  editing.value = true
+  await nextTick()
+  input.value?.focus()
+  input.value?.setSelectionRange(props.name.length, props.name.length)
+}
+
+// Leaving the field also comes here, including when closing it removes it.
+async function finish(save: boolean) {
+  if (!editing.value) return
+  const name = input.value?.value.trim() ?? ''
+  editing.value = false
+  if (save && name !== '' && name !== props.name) emit('rename', name)
+  await nextTick()
+  if (byKeyboard) text.value?.focus()
 }
 
 function enter(event: KeyboardEvent) {
-  if (event.isComposing) return
-  ;(event.target as HTMLInputElement).blur()
-  if (event.shiftKey) emit('details')
-}
-
-function cancel(event: KeyboardEvent) {
-  const input = event.target as HTMLInputElement
-  input.value = props.name
-  input.blur()
-}
-
-function doubleClick(event: MouseEvent) {
-  if (event.timeStamp - focusedAt > DOUBLE_CLICK_MS) event.stopPropagation()
+  if (!event.isComposing) void finish(true)
 }
 </script>
 
 <template>
   <input
+    v-if="editing"
+    ref="input"
     :value="name"
-    data-editable-name
-    class="-my-1 field-sizing-content max-w-full min-w-4 cursor-text py-1 text-ellipsis focus:outline-none"
-    :aria-label="label"
+    class="-my-1 field-sizing-content max-w-full min-w-4 py-1 focus:outline-none"
+    :aria-label="`Name of ${name}`"
     autocomplete="off"
     spellcheck="false"
-    @focus="focusedAt = $event.timeStamp"
-    @change="save"
+    @blur="finish(true)"
     @keydown.enter.prevent="enter"
-    @keydown.esc.stop="cancel"
-    @dblclick="doubleClick"
+    @keydown.esc.stop="finish(false)"
+    @dblclick.stop
   />
+  <span
+    v-else
+    ref="text"
+    role="button"
+    tabindex="0"
+    class="-my-1 min-w-0 cursor-text touch-manipulation rounded py-1 wrap-break-word focus-visible:outline-2 focus-visible:outline-accent"
+    title="Double-click to rename"
+    @dblclick.stop="edit(false)"
+    @keydown.enter.exact.prevent="edit(true)"
+    @keydown.shift.enter.prevent="emit('details')"
+    >{{ name }}</span
+  >
 </template>
